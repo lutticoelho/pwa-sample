@@ -22,7 +22,8 @@ export default class SpeechRecognitionComponent extends Component<{}, SpeechReco
         }
 
 
-        this.speechRecognition = eval('new webkitSpeechRecognition()');
+        const Recognition = Reflect.get(window, 'SpeechRecognition') ?? Reflect.get(window, 'webkitSpeechRecognition');
+        this.speechRecognition = Recognition ? new Recognition() : undefined;
         this.isSupported = !!this.speechRecognition;
 
         this.onEndRecognition = this.onEndRecognition.bind(this);
@@ -33,6 +34,7 @@ export default class SpeechRecognitionComponent extends Component<{}, SpeechReco
     }
 
     componentDidMount() {
+        if (!this.isSupported || !navigator.permissions) return;
         navigator.permissions.query({ name: 'microphone' })
             .then(function (permissionStatus) {
                 console.log('microphone permission state is ', permissionStatus.state);

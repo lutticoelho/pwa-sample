@@ -1,44 +1,34 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+# PWA Sample
 
-## Available Scripts
+Use Node.js 24 and npm from this directory. Run `npm ci` and `npm start` for local development.
+Run `npm test` for the component test or `npm run cover` for Cobertura coverage.
 
-In the project directory, you can run:
+## Cloudflare Workers
 
-### `yarn start`
+Use the following Workers Builds settings for the GitHub repository.
 
-Runs the app in the development mode.<br />
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+| Setting | Value |
+| --- | --- |
+| Root directory | `src/pwa-sample-app` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Production branch | `master` |
 
-The page will reload if you make edits.<br />
-You will also see any lint errors in the console.
+Use the default dependency install step. The npm lockfile selects npm.
+Match the Worker name in `wrangler.jsonc` to the dashboard before the first deployment.
+Wrangler serves the `build/` directory as static assets with a fallback to the React router.
+The browser service worker at `/service-worker.js` provides offline navigation.
 
-### `yarn test`
+The optional build variables `REACT_APP_VERSION`, `REACT_APP_SENTRY_DSN` and `REACT_APP_GA`
+are public values embedded in the client bundle. Keep secrets out of these variables.
 
-Launches the test runner in the interactive watch mode.<br />
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Verify before switching the domain
 
-### `yarn build`
-
-Builds the app for production to the `build` folder.<br />
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.<br />
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `yarn eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
+1. Run `npm run build` and `npm run deploy -- --dry-run`.
+2. Run `npm run preview` to serve the build through Wrangler. In a fresh browser profile,
+   load `/camera` directly and reload. Verify `/manifest.json`, `/.well-known/assetlinks.json`
+   and `/service-worker.js` return the corresponding files.
+3. Visit `/localstorage`, add a task, wait for the service worker to activate, then reload
+   offline. The saved task should still appear. Remote maps still need a connection.
+4. Verify the same routes on the deployed preview before moving `pwa.mypoc.dev` from Azure.
+   Close old tabs and reopen the site to let the updated service worker take control.

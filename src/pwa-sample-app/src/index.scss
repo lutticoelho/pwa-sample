@@ -1,3 +1,24 @@
+@use "sass:color";
+
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/material-icons/files/material-icons-latin-400-normal.woff2') format('woff2');
+}
+
+.material-icons {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  font-feature-settings: 'liga';
+}
+
 * {
   box-sizing: border-box;
 }
@@ -215,7 +236,7 @@ div.center-content {
     width: 100%;
     height: 10%;
     border-radius: 50%;
-    background-color: darken(#f1c40f, 20%);
+    background-color: color.adjust(#f1c40f, $lightness: -20%);
     opacity: 0.4;
     bottom: -30px;
   }
