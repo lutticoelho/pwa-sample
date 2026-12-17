@@ -1,9 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom';
 import { BrowserRouter, Switch, Route, Redirect } from 'react-router-dom';
-import { createBrowserHistory } from 'history';
 import * as Sentry from '@sentry/browser';
-import * as serviceWorker from './serviceWorker';
 
 import './index.scss';
 import App from './App';
@@ -20,21 +18,25 @@ import SpeechRecognitionComponent from 'components/SpeechRecognition/speech-reco
 const GeolocationComponent = lazy(() => import('components/Geolocation/geolocation.component'));
 const CameraComponent = lazy(() => import('components/Camera/camera.component'));
 
-declare global {
-  interface Window { ga: any; }
+const { REACT_APP_GA, REACT_APP_SENTRY_DSN, REACT_APP_VERSION } = import.meta.env;
+
+if (REACT_APP_SENTRY_DSN) {
+  Sentry.init({ dsn: REACT_APP_SENTRY_DSN, release: REACT_APP_VERSION });
 }
 
-Sentry.init({dsn: process.env.REACT_APP_SENTRY_DSN, release: process.env.REACT_APP_VERSION });
-var history = createBrowserHistory();
-
-history.listen((location) => {
-  console.log("Send page view: " + location.pathname + location.search);
-  if (!window.ga)
-    return;
-
-  window.ga('set', 'page', location.pathname + location.search);
-  window.ga('send', 'pageview');
-});
+if (REACT_APP_GA) {
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(REACT_APP_GA);
+  const dataLayer: unknown[] = [];
+  Object.assign(window, { dataLayer });
+  function gtag(..._args: unknown[]) {
+    dataLayer.push(arguments);
+  }
+  gtag('js', new Date());
+  gtag('config', REACT_APP_GA);
+  document.head.appendChild(script);
+}
 
 ReactDOM.render(
   <React.StrictMode>
@@ -54,7 +56,7 @@ ReactDOM.render(
           <Route exact path="/lights">
             <AmbientLightSensorComponent />
           </Route>
-          <Route exact patch="/localstorage">
+          <Route exact path="/localstorage">
             <TodoListComponent />
           </Route>
           <Route exact path="/404" >
@@ -65,13 +67,8 @@ ReactDOM.render(
           </Route>
         </Switch>
       </Suspense>
-      <NavigationBar history={history} />
+      <NavigationBar />
     </BrowserRouter>
   </React.StrictMode>,
   document.getElementById('root')
 );
-
-// If you want your app to work offline and load faster, you can change
-// unregister() to register() below. Note this comes with some pitfalls.
-// Learn more about service workers: https://bit.ly/CRA-PWA
-serviceWorker.register();

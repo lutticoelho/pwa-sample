@@ -2,7 +2,7 @@ import React, { Component, Fragment } from 'react';
 import { Message } from 'components/Message/message.component';
 
 type GeolocationState = {
-    position: Position,
+    position: GeolocationPosition | null,
     geolocationStatus: string,
     isGeolocationSupported: boolean,
     embedMapUrl: string,
@@ -15,7 +15,7 @@ export default class GeolocationComponent extends Component<{}, GeolocationState
     constructor(props: {}) {
         super(props);
         this.state = {
-            position: { coords: { latitude: 0, longitude: 0, accuracy: 0, altitude: 0, altitudeAccuracy: 0, heading: 0, speed: 0 }, timestamp: 0 },
+            position: null,
             geolocationStatus: '',
             isGeolocationSupported: !!navigator.geolocation,
             embedMapUrl: ''
@@ -64,12 +64,12 @@ export default class GeolocationComponent extends Component<{}, GeolocationState
         }
     }
 
-    setPositionIntoState(position: Position) {
-        const latitudeDiff = Math.abs(this.state.position.coords.latitude - position.coords.latitude);
-        const longitudeDiff = Math.abs(this.state.position.coords.longitude - position.coords.longitude);
+    setPositionIntoState(position: GeolocationPosition) {
+        const latitudeDiff = Math.abs((this.state.position?.coords.latitude ?? 0) - position.coords.latitude);
+        const longitudeDiff = Math.abs((this.state.position?.coords.longitude ?? 0) - position.coords.longitude);
 
         // Only update embedded map when position has significant changed
-        const embedMapUrl = (longitudeDiff >= 0.009 || latitudeDiff >= 0.009)
+        const embedMapUrl = (!this.state.position || longitudeDiff >= 0.009 || latitudeDiff >= 0.009)
             ? `https://www.openstreetmap.org/export/embed.html?bbox=${position.coords.longitude + 0.002},${position.coords.latitude + 0.001},${position.coords.longitude - 0.002},${position.coords.latitude - 0.001}&layer=mapnik&marker=${position.coords.latitude}%2C${position.coords.longitude}&amp;map=16`
             : this.state.embedMapUrl;
 
@@ -85,6 +85,7 @@ export default class GeolocationComponent extends Component<{}, GeolocationState
     }
 
     renderPosition() {
+        if (!this.state.position) return null;
         return (
             <div className="mapInfo">
                 <h2 className="mainTitle">Informations</h2>
@@ -96,7 +97,7 @@ export default class GeolocationComponent extends Component<{}, GeolocationState
                 <p className="title">Longitude: <span>{this.state.position.coords.longitude}</span></p>
                 <p className="title">Speed: <span>{this.state.position.coords.speed}</span></p>
                 <p className="title">timestamp: <span>{this.state.position.timestamp}</span></p>
-                <p className="title">Date: <span>{() => { try {new Date(this.state.position.timestamp)} catch(e){console.warn(`Not date ${this.state.position.timestamp}`)}}}</span></p>
+                <p className="title">Date: <span>{new Date(this.state.position.timestamp).toLocaleString()}</span></p>
             </div>);
     }
 
@@ -123,6 +124,8 @@ export default class GeolocationComponent extends Component<{}, GeolocationState
                     return (<Message message='Loading...' />);
             }
         }
+
+        if (!this.state.position) return <Message message="Waiting for location..." />;
 
         return (<div>
             <div>

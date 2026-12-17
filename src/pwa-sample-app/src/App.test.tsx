@@ -1,9 +1,10 @@
 import React from 'react';
 import { render } from '@testing-library/react';
-import App from 'App';
+import { expect, test } from 'vitest';
+import App from './App';
 
-test('renders learn react link', () => {
-  const { getByText } = render(<App />);
-  const linkElement = getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+test('renders the PWA sample home page', () => {
+  const { getByRole, getByText } = render(<App />);
+  expect(getByText('PWA Samples')).toBeInTheDocument();
+  expect(getByRole('link', { name: 'Source code available' })).toBeInTheDocument();
 });

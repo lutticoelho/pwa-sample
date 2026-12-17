@@ -1,6 +1,11 @@
 import React, { Component } from 'react';
 import { Message } from 'components/Message/message.component';
 
+declare const AmbientLightSensor: new () => EventTarget & {
+    readonly illuminance: number;
+    start(): void;
+};
+
 type AmbientLightSensorState = {
     isSupported: boolean,
     illuminance: number,
@@ -31,7 +36,7 @@ export default class AmbientLightSensorComponent extends Component<{}, AmbientLi
         }
 
         try {
-            navigator.permissions.query({ name: 'ambient-light-sensor' })
+            navigator.permissions.query({ name: 'ambient-light-sensor' as PermissionName })
                 .then(function (permissionStatus) {
                     console.log('ambient-light-sensor permission state is ', permissionStatus.state);
                     return permissionStatus;
@@ -44,9 +49,7 @@ export default class AmbientLightSensorComponent extends Component<{}, AmbientLi
                     permissionStatus.onchange = () => this.onChangePermissionStatus(permissionStatus);
                 });
 
-            //TODO: REMOVE EVAL
-            // eslint-disable-next-line no-eval
-            var sensor = eval('new AmbientLightSensor()');
+            const sensor = new AmbientLightSensor();
             sensor.addEventListener("reading", (event: any) => this.update(sensor.illuminance));
             sensor.start();
 

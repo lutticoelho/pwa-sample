@@ -3,11 +3,7 @@ import { NavLink } from 'react-router-dom';
 
 import { Icon } from 'components/Icons/icons.component';
 
-type NavigationProps = {
-    history: any
-}
-
-export const NavigationBar = (props: NavigationProps) =>
+export const NavigationBar = () =>
     <div className="navbar">
         <nav>
             <NavLink exact to="/" activeClassName="active"><Icon name="flag"/></NavLink>
