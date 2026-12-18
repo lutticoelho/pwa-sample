@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { loadItems, saveItems } from '../../examples/storage';
 import { Feedback, problem } from '../../ui/Feedback';
@@ -16,6 +16,18 @@ function read(): Item[] | null {
 }
 
 export default function Storage() {
+  const [ready, setReady] = useState(false);
+  const canCache = import.meta.env.PROD && !!navigator.serviceWorker;
+  useEffect(() => {
+    let mounted = true;
+    if (canCache)
+      navigator.serviceWorker.ready.then(() => {
+        if (mounted) setReady(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [canCache]);
   const [items, setItems] = useState(read);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
@@ -35,6 +47,10 @@ export default function Storage() {
     );
   return (
     <>
+      <p className="hint">
+        Your list stays in this browser on this device. You can read it offline. Clearing site data
+        removes it.
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -64,11 +80,24 @@ export default function Storage() {
           ))}
         </ul>
       )}
-      <Feedback error={error}>
-        {items.length
-          ? 'Saved in this browser. Reload the page to check.'
-          : 'Only this demo’s list is cleared. Your theme preference is kept separately.'}
-      </Feedback>
+      {error && <Feedback error={error} />}
+      <div className="guide">
+        <h3>Try it in airplane mode</h3>
+        <p role="status">
+          {!canCache
+            ? 'Offline reopening needs a browser with service workers and the production build.'
+            : ready
+              ? 'This page is ready for offline use.'
+              : 'Wait for the page to finish caching online before disconnecting.'}
+        </p>
+        <ol>
+          <li>
+            Save a message and bookmark <a href="/localstorage">this page</a>.
+          </li>
+          <li>Close the browser, turn on airplane mode and make sure Wi-Fi is off.</li>
+          <li>Reopen the link in the same browser and profile. Your message should still be here.</li>
+        </ol>
+      </div>
     </>
   );
 }

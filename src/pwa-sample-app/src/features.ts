@@ -54,7 +54,9 @@ export const groups = [
         'Hear your browser read a sentence aloud.',
         'TextToSpeech/text-to-speech',
         'speak',
-        "readAloud('Hello from the web!');",
+        `const voices = speechSynthesis.getVoices();
+const english = voices.find(v => v.lang === 'en-US');
+readAloud('Hello from the web!', english);`,
         'SpeechSynthesis'
       ),
       feature(

@@ -1,5 +1,5 @@
 {
-  "short_name": "PWA Sample",
+  "short_name": "PWA Samples",
   "name": "Progressive Web App Sample",
   "icons": [
     {
@@ -12,13 +12,13 @@
       "src": "logo192x192.png",
       "type": "image/png",
       "sizes": "192x192",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     },
     {
       "src": "logo512x512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ],
   "start_url": "/?utm_source=pwa&utm_medium=pwa",
