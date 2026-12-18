@@ -1,178 +1,97 @@
-import React, { Component } from 'react';
-import 'components/Camera/camera.css';
-import DeviceSelectionComponent from './device-selection.component';
-import { Message } from 'components/Message/message.component';
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera as CameraIcon, Square } from 'lucide-react';
+import { openCamera } from '../../examples/camera';
+import { Feedback, Unavailable } from '../../ui/Feedback';
+import { useMedia } from '../../ui/useMedia';
 
-type CameraState = {
-    mediaDevicesStatus: string,
-    isCameraSupported: boolean,
-    selectedCamera: string
-};
+export default function Camera() {
+  const { stream, pending, devices, start, stop, error, setError } = useMedia('videoinput', openCamera);
+  const video = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  const [photo, setPhoto] = useState('');
+  useEffect(() => {
+    setReady(false);
+    if (video.current && stream) video.current.srcObject = stream;
+  }, [stream]);
+  if (!navigator.mediaDevices?.getUserMedia) return <Unavailable />;
 
-export default class CameraComponent extends Component<{}, CameraState> {
-
-    private videoRef: React.RefObject<HTMLVideoElement>;
-    private canvasRef: React.RefObject<HTMLCanvasElement>;
-    private currentStream?: MediaStream;
-    private isStreamming: boolean = false;
-
-    constructor(props: {}) {
-        super(props);
-        this.state = {
-            mediaDevicesStatus: '',
-            isCameraSupported: !!navigator.mediaDevices,
-            selectedCamera: ''
-        };
-
-        this.videoRef = React.createRef();
-        this.canvasRef = React.createRef();
-
-        this.setMediaStream = this.setMediaStream.bind(this);
-        this.handleCanPlay = this.handleCanPlay.bind(this);
-        this.onChangeCamera = this.onChangeCamera.bind(this);
+  function capture() {
+    const source = video.current;
+    if (!source || !source.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = source.videoWidth;
+    canvas.height = source.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      setError('Unable to capture a photo. Try again.');
+      return;
     }
+    context.drawImage(source, 0, 0);
+    setPhoto(canvas.toDataURL('image/jpeg'));
+  }
 
-    componentDidMount() {
-        navigator.permissions.query({ name: 'camera' })
-            .then(function (permissionStatus) {
-                console.log('camera permission state is ', permissionStatus.state);
-                return permissionStatus;
-            })
-            .then(permissionStatus => {
-                this.setState({
-                    ...this.state,
-                    mediaDevicesStatus: permissionStatus.state
-                });
-                permissionStatus.onchange = () => this.onChangePermissionStatus(permissionStatus);
-            });
-        this.startStreamming();            
-    }
-
-    componentWillUnmount() {
-        if (typeof this.currentStream !== 'undefined') {
-            this.stopStreamming();
-        }
-    }
-
-    onChangePermissionStatus(permissionStatus: PermissionStatus) {
-        this.setState({
-            ...this.state,
-            mediaDevicesStatus: permissionStatus.state
-        });
-
-        if (this.isStreamming) {
-            return;
-        }
-        this.startStreamming();
-    }
-
-    setMediaStream(stream: MediaStream) {
-        if (stream && this.videoRef.current) {
-            this.videoRef.current.srcObject = stream;
-            this.currentStream = stream;
-        }
-    }
-
-    startStreamming(constraints?: MediaStreamConstraints | undefined) {
-        if (!constraints) {
-            constraints = { video: true };
-        }
-
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-            // Without `{ audio: true }` since we only want video now
-            navigator.mediaDevices.getUserMedia(constraints).then(this.setMediaStream).catch((error) => console.warn(JSON.stringify(error)));
-            this.isStreamming = true;
-        }
-    }
-
-    stopStreamming() {
-        this.currentStream?.getTracks().forEach(track => {
-            track.stop();
-        });
-
-        this.currentStream = undefined;
-        this.isStreamming = false;
-    }
-
-    onChangeCamera(evt: React.FormEvent<HTMLSelectElement>) {
-        if (typeof this.currentStream !== 'undefined') {
-            this.stopStreamming();
-        }
-
-        const value = evt.currentTarget.value;
-        const videoConstraints = {} as MediaTrackConstraints;
-
-        if (value === '') {
-            videoConstraints.facingMode = 'environment';
-        } else {
-            videoConstraints.deviceId = { exact: value };
-        }
-
-        const constraints = {
-            video: videoConstraints
-        } as MediaStreamConstraints;
-
-        this.startStreamming(constraints);
-
-        this.setState({
-            ...this.state,
-            selectedCamera: value
-        });
-    }
-
-    handleCanPlay() {
-        this.videoRef.current?.play();
-    }
-
-    onClickButton(evt: React.FormEvent<HTMLButtonElement>) {
-        if (!this.canvasRef.current) {
-            return;
-        }
-
-        const context = this.canvasRef.current.getContext("2d");
-        if (!context) {
-            return;
-        }
-
-        context.drawImage(this.videoRef.current as CanvasImageSource, 0, 0);
-    }
-
-    render() {
-
-        if (!this.state.isCameraSupported) {
-            return (<Message message='Your browser do not support geolocation api.' />)
-        }
-
-        if (this.state.mediaDevicesStatus !== 'granted') {
-            switch (this.state.mediaDevicesStatus) {
-                case 'denied':
-                    return (<Message message='You have denied access to your camera api.' />);
-                case 'prompt':
-                    return (<Message message='Please allow us to access your camera api.' />);
-                default:
-                    return (<Message message='Loading...' />);
-            }
-        }
-
-        return (
-            <div className="full-view-port">
-                <div className="">
-                    <video
-                        ref={this.videoRef}
-                        onCanPlay={this.handleCanPlay}
-                        autoPlay
-                        playsInline
-                        muted
-                    />
-                </div>
-                <div className="camera-controls">
-                    <DeviceSelectionComponent kind="videoinput" onChangeDevice={this.onChangeCamera} selected={this.state.selectedCamera} />
-                    <button onClick={this.onClickButton.bind(this)}>snap photo</button>
-                </div>
-                <div className="">
-                <canvas id="canvas" ref={this.canvasRef} width="640" height="480"></canvas>
-                </div>
-            </div>
-        );
-    }
+  return (
+    <>
+      {stream && (
+        <>
+          <video
+            ref={video}
+            autoPlay
+            playsInline
+            muted
+            aria-label="Camera preview"
+            onCanPlay={() => setReady(true)}
+          />
+          {devices.length > 1 && (
+            <label>
+              Camera
+              <select
+                value={stream.getVideoTracks()[0]?.getSettings?.().deviceId || ''}
+                onChange={(event) => start(event.target.value)}
+              >
+                {devices.map((d, i) => (
+                  <option key={d.deviceId} value={d.deviceId}>
+                    {d.label || 'Camera ' + (i + 1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </>
+      )}
+      <div className="actions">
+        {stream ? (
+          <button className="primary" onClick={capture} disabled={!ready}>
+            <CameraIcon /> Take photo
+          </button>
+        ) : (
+          !pending && (
+            <button className="primary" onClick={() => start()}>
+              <CameraIcon /> Enable camera
+            </button>
+          )
+        )}
+        {(pending || stream) && (
+          <button onClick={stop}>
+            <Square /> {pending ? 'Cancel' : 'Turn off'}
+          </button>
+        )}
+      </div>
+      {photo && (
+        <figure>
+          <img alt="Captured photo" src={photo} />
+          <button className="link" onClick={() => setPhoto('')}>
+            Remove photo
+          </button>
+        </figure>
+      )}
+      <Feedback error={error}>
+        {pending
+          ? 'Waiting for camera access…'
+          : stream
+            ? 'Camera on. The photo stays in this tab.'
+            : 'Allow camera access when prompted. Photos stay in this tab.'}
+      </Feedback>
+    </>
+  );
 }

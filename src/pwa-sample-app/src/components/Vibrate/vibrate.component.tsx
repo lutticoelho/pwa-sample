@@ -1,25 +1,30 @@
-import React, { Component } from 'react';
-import { Message } from 'components/Message/message.component';
+import React, { useState } from 'react';
+import { Vibrate } from 'lucide-react';
+import { vibrate } from '../../examples/vibrate';
+import { Feedback, problem, Unavailable } from '../../ui/Feedback';
 
-export default class VibrateComponent extends Component<{}, {}> {
-
-    randomVibrate(evt: any) {
-        navigator.vibrate([100,30,100,30,100,30,200,30,200,30,200,30,100,30,100,30,100]);
-        console.log('vibrate');
-    }
-
-    render() {
-        if (!navigator.vibrate) {
-            return (<Message message='Your browser do not support vibration.' />)
-        }
-
-        return (
-            <div className="full-view-port">
-                <div className="button" onClick={this.randomVibrate.bind(this)}>
-                    <p>Click me</p>
-                </div>
-            </div>
-        );
-    }
+export default function Vibration() {
+  const [result, setResult] = useState('');
+  if (!navigator.vibrate) return <Unavailable />;
+  return (
+    <>
+      <button
+        className="primary"
+        onClick={() => {
+          try {
+            setResult(
+              vibrate()
+                ? 'Pattern sent. If you felt nothing, check your device’s vibration settings.'
+                : 'Your browser declined the vibration request.'
+            );
+          } catch (error) {
+            setResult(problem(error));
+          }
+        }}
+      >
+        <Vibrate /> Vibrate device
+      </button>
+      <Feedback>{result || 'This demo needs a device with vibration hardware.'}</Feedback>
+    </>
+  );
 }
-

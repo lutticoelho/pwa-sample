@@ -1,108 +1,62 @@
-import React, { Component } from 'react';
-import { Message } from 'components/Message/message.component';
+import React, { useState } from 'react';
+import { Square, Sun } from 'lucide-react';
+import { measureLight } from '../../examples/light';
+import { Feedback, problem, Unavailable } from '../../ui/Feedback';
+import { useCapture } from '../../ui/useCapture';
 
-declare const AmbientLightSensor: new () => EventTarget & {
-    readonly illuminance: number;
-    start(): void;
-};
+export default function Light() {
+  const [lux, setLux] = useState<number>();
+  const [active, setActive] = useState(false);
+  const [error, setError] = useState('');
+  const reset = useCapture();
+  if (!('AmbientLightSensor' in window)) return <Unavailable />;
 
-type AmbientLightSensorState = {
-    isSupported: boolean,
-    illuminance: number,
-    permissionStatus: string,
-    bgColor: string
-};
-
-export default class AmbientLightSensorComponent extends Component<{}, AmbientLightSensorState> {
-
-    constructor(props: any) {
-        super(props);
-
-        this.state = {
-            isSupported: ("AmbientLightSensor" in window),
-            illuminance: 0,
-            permissionStatus: '',
-            bgColor: '#000000'
+  function start() {
+    const session = reset();
+    setError('');
+    setLux(undefined);
+    try {
+      const stop = measureLight(
+        (value: number) => {
+          if (session.active()) setLux(value);
+        },
+        (e: Error) => {
+          if (session.active()) {
+            reset();
+            setError(problem(e));
+          }
         }
-
-        this.onChangePermissionStatus = this.onChangePermissionStatus.bind(this);
-        this.onUpdateDeviceLight = this.onUpdateDeviceLight.bind(this);
-        this.update = this.update.bind(this);
+      );
+      session.own((mounted) => {
+        stop();
+        if (mounted) setActive(false);
+      });
+      setActive(true);
+    } catch (e) {
+      setError(problem(e));
     }
-
-    componentDidMount() {
-        if (!this.state.isSupported) {
-            return;
-        }
-
-        try {
-            navigator.permissions.query({ name: 'ambient-light-sensor' as PermissionName })
-                .then(function (permissionStatus) {
-                    console.log('ambient-light-sensor permission state is ', permissionStatus.state);
-                    return permissionStatus;
-                })
-                .then(permissionStatus => {
-                    this.setState({
-                        ...this.state,
-                        permissionStatus: permissionStatus.state
-                    });
-                    permissionStatus.onchange = () => this.onChangePermissionStatus(permissionStatus);
-                });
-
-            const sensor = new AmbientLightSensor();
-            sensor.addEventListener("reading", (event: any) => this.update(sensor.illuminance));
-            sensor.start();
-
-            if ("ondevicelight" in window) {
-                window.addEventListener("devicelight", this.onUpdateDeviceLight);
-            }
-
-        } catch (e) {
-            console.error(e);
-        }
-    }
-
-    onUpdateDeviceLight(event: any) {
-        this.update(event.value);
-    }
-
-    onChangePermissionStatus(permissionStatus: PermissionStatus) {
-        this.setState({
-            ...this.state,
-            permissionStatus: permissionStatus.state
-        });
-    }
-
-    update(illuminance: number) {
-        const colorPart = Math.min(255, illuminance).toFixed(0);
-
-        this.setState({
-            illuminance,
-            bgColor: `rgb(${colorPart},${colorPart},${colorPart})`
-        });
-    }
-
-    render() {
-        if (!this.state.isSupported) {
-            return (<Message message='Your browser do not support AmbientLightSensor api.' />)
-        }
-
-        if (this.state.permissionStatus !== 'granted') {
-            switch (this.state.permissionStatus) {
-                case 'denied':
-                    return (<Message message='You have denied access to your AmbientLightSensor api.' />);
-                case 'prompt':
-                    return (<Message message='Please allow us to access your AmbientLightSensor api.' />);
-                default:
-                    return (<Message message='Loading...' />);
-            }
-        }
-
-        return (
-            <div className="full-view-port" style={{ backgroundColor: this.state.bgColor }}>
-                <Message message={`Ambient Light = ${this.state.illuminance} lux`} />
-            </div>
-        );
-    }
+  }
+  return (
+    <>
+      {active ? (
+        <button onClick={() => reset()}>
+          <Square /> Stop sensor
+        </button>
+      ) : (
+        <button className="primary" onClick={start}>
+          <Sun /> Start sensor
+        </button>
+      )}
+      {lux != null && (
+        <output>
+          {lux} lux <meter min="0" max="1000" value={lux} aria-label="Light level up to 1,000 lux" />
+        </output>
+      )}
+      <Feedback error={error}>
+        {active
+          ? 'Cover the sensor and watch the reading change.'
+          : 'Start the sensor to read the light level.'}
+      </Feedback>
+    </>
+  );
 }
-

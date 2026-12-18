@@ -18,7 +18,21 @@
     <meta name="msapplication-TileColor" content="#bc1932">
     <meta name="msapplication-TileImage" content="/android-launchericon-144-144.png">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#bc1932" />
+    <meta name="theme-color" content="#fffefa" />
+    <script>
+      // Set the saved preference before styles load, including offline launches.
+      try {
+        const theme = localStorage.getItem('pwa-samples.theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch { /* Use the system preference if storage is blocked. */ }
+    </script>
+    <style>
+      html { background: #fffefa; }
+      html[data-theme="dark"] { background: #171918; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme="light"]) { background: #171918; }
+      }
+    </style>
     <meta
       name="description"
       content="Progressive Web App - Features Samples"
