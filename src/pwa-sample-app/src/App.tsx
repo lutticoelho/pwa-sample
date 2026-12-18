@@ -1,25 +1,124 @@
-import React from 'react';
-import './App.css';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Redirect, Route, Switch, useLocation } from 'react-router-dom';
+import { ArrowUpRight, ChevronRight, CodeXml, Github, WifiOff } from 'lucide-react';
+import { features, groups, repository } from './features';
+import ThemePicker from './ui/ThemePicker';
+import FeatureLayout from './ui/FeatureLayout';
+import Diagram from './ui/Diagram';
 
-function App() {
+function Catalog() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src="/pwa_icon_512-transp.png" className="App-logo" alt="logo" />
+    <nav className="catalog" aria-label="Features">
+      {groups.map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          {group.items.map(({ path, icon: Icon, title }) => (
+            <NavLink exact key={path} to={path}>
+              <Icon />
+              {title}
+              <ChevronRight />
+            </NavLink>
+          ))}
+        </section>
+      ))}
+    </nav>
+  );
+}
+
+function Home() {
+  return (
+    <div className="home">
+      <div className="intro">
+        <h1>
+          What can your
+          <br />
+          browser do<span>?</span>
+        </h1>
         <p>
-          Welcome to <code>PWA Samples</code>.
+          Try eight features on this device.
+          <br />
+          No installation needed.
         </p>
-        <a
-          className="App-link"
-          href="https://bit.ly/pwa-samples-src"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Source code available
-        </a>
-      </header>
+        <Diagram />
+      </div>
+      <Catalog />
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  const [offline, setOffline] = useState(!navigator.onLine);
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
+  useEffect(() => {
+    const title = main.current?.querySelector('h1')?.textContent;
+    document.title = pathname === '/' ? 'PWA Samples' : title + ' • PWA Samples';
+    main.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return (
+    <>
+      <a href="#main" className="skip">
+        Skip to content
+      </a>
+      <header className="top">
+        <div className="wrap">
+          <Link className="brand" to="/">
+            <span>
+              <CodeXml />
+            </span>
+            PWA Samples
+          </Link>
+          <ThemePicker />
+          <a
+            className="github"
+            aria-label="GitHub repository"
+            href={repository}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Github />
+            <span>GitHub</span>
+            <ArrowUpRight />
+          </a>
+        </div>
+      </header>
+      {offline && (
+        <div className="offline" role="status">
+          <WifiOff /> You are offline
+        </div>
+      )}
+      <main className="wrap" id="main" tabIndex={-1} ref={main}>
+        <Switch>
+          <Route exact path="/" component={Home} />
+          {features.map((feature) => (
+            <Route key={feature.path} exact path={feature.path}>
+              <div className="detail">
+                <Catalog />
+                <FeatureLayout key={feature.path} feature={feature} />
+              </div>
+            </Route>
+          ))}
+          <Route path="/404">
+            <h1>404 Not found</h1>
+            <Link className="link" to="/">
+              All features
+            </Link>
+          </Route>
+          <Redirect to="/404" />
+        </Switch>
+      </main>
+    </>
+  );
+}

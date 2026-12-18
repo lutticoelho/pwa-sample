@@ -14,9 +14,11 @@
     "cover": "vitest run --coverage --coverage.reporter=cobertura"
   },
   "dependencies": {
-    "@fontsource/material-icons": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/dm-mono": "^5.3.1",
     "@sentry/browser": "^5.15.4",
-    "extendable-media-recorder": "6.0.16",
+    "highlight.js": "^11.13.0",
+    "lucide-react": "^0.468.0",
     "react": "^16.13.1",
     "react-dom": "^16.13.1",
     "react-router-dom": "^5.1.2"

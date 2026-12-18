@@ -32,3 +32,22 @@ are public values embedded in the client bundle. Keep secrets out of these varia
    offline. The saved task should still appear. Remote maps still need a connection.
 4. Verify the same routes on the deployed preview before moving `pwa.mypoc.dev` from Azure.
    Close old tabs and reopen the site to let the updated service worker take control.
+
+## Catalog and examples
+
+The catalog in `src/features.ts` maps each stable route to a React component, an example
+module, a usage example, and documentation. The demo imports its browser API helper
+from `src/examples`. The viewer reads that same helper through Vite's raw import,
+removes the module export and adds the standalone call. Keep each helper free of
+imports so the copied JavaScript works in a click handler. Never evaluate copied code
+inside the app. The in-app examples and fonts are cached with the app shell.
+External links, maps and some browser services still need connectivity.
+
+Device mode follows the OS. Choosing Light or Dark stores `pwa-samples.theme` locally.
+Returning to Device mode removes the override. When site storage is blocked, the
+selection applies to the current visit. Both themes work without a network connection.
+
+For manual checks, switch themes, reload, and switch the system theme while Device
+mode is selected. On a phone, open each example without granting permission, switch
+to View code, and copy the JavaScript. Verify that the browser only requests a device
+after explicit activation. Leave a running demo and check that capture ends.
