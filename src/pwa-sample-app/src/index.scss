@@ -654,3 +654,117 @@ meter {
     min-height: 40px;
   }
 }
+
+// Optional installation stays below the catalog and only opens on request.
+.install {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+  margin-top: 38px;
+  padding-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  h2 {
+    font-size: 1.15rem;
+    margin: 0 0 5px;
+    letter-spacing: -0.025em;
+  }
+  p,
+  li {
+    font-size: 0.95rem;
+  }
+  button {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+  > p,
+  #install-help {
+    grid-column: 1 / -1;
+  }
+  ul {
+    padding-left: 20px;
+  }
+  li + li {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .install {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 26px;
+    button {
+      justify-self: start;
+    }
+  }
+}
+.guide {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+  h3 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+  }
+  ol {
+    padding-left: 22px;
+    margin-bottom: 12px;
+  }
+  li + li {
+    margin-top: 8px;
+  }
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  summary {
+    cursor: pointer;
+    padding: 14px 0 8px;
+    font-weight: 650;
+  }
+  details[open] ol {
+    margin-top: 4px;
+  }
+}
+.transcript {
+  color: var(--ink);
+  strong {
+    font-size: 0.95rem;
+    color: var(--accent);
+  }
+  p {
+    color: inherit;
+    font-size: clamp(1.38rem, 5.5vw, 1.75rem);
+    line-height: 1.35;
+    margin: 8px 0 0;
+  }
+}
+div.transcript {
+  margin-top: 24px;
+  padding: 14px 18px;
+  background: var(--soft);
+  border-left: 3px solid var(--accent);
+}
+dialog.transcript {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  width: min(100% - 32px, 440px);
+  padding: 24px;
+  max-height: 82vh;
+  overflow: auto;
+  margin: auto;
+  &::backdrop {
+    background: rgba(10, 12, 11, 0.6);
+  }
+  button {
+    width: 100%;
+    margin-top: 24px;
+  }
+  &:not([open]) {
+    display: none;
+  }
+}

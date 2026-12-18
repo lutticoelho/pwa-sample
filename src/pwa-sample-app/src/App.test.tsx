@@ -53,8 +53,8 @@ test('theme choice is independent of demo data and can follow the device again',
   expect(localStorage.getItem('pwa-samples.theme')).toBe('dark');
   select('Light mode');
   expect(document.documentElement.dataset.theme).toBe('light');
-  select('Use device theme');
-  expect(document.documentElement.dataset.theme).toBeUndefined();
+  select('System theme');
+  expect(document.documentElement.dataset.theme).toBe('system');
   expect(localStorage.getItem('pwa-samples.theme')).toBeNull();
   expect(localStorage.getItem('todo-tasks')).toBe('[]');
 });
@@ -126,4 +126,125 @@ test('saved tasks survive the upgrade and clearing the list preserves the theme'
   fireEvent.click(screen.getByRole('button', { name: 'Clear list' }));
   expect(localStorage.getItem('todo-tasks')).toBe('[]');
   expect(localStorage.getItem('pwa-samples.theme')).toBe('dark');
+});
+
+test('a first visit selects System without persisting an override', () => {
+  visit();
+  expect(screen.getByRole('button', { name: 'System theme' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'Light mode' })).toHaveAttribute('aria-pressed', 'false');
+  expect(localStorage.getItem('pwa-samples.theme')).toBeNull();
+});
+
+test('the install prompt is only used after a click, once, even across navigation', async () => {
+  visit('/camera');
+  const prompt = vi.fn().mockResolvedValue(undefined);
+  const offer = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+    prompt,
+    userChoice: Promise.resolve({ outcome: 'dismissed' }),
+  });
+  act(() => {
+    window.dispatchEvent(offer);
+  });
+  expect(offer.defaultPrevented).toBe(true);
+  expect(prompt).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('All features'));
+  const install = screen.getByRole('button', { name: 'Install' });
+  fireEvent.click(install);
+  expect(await screen.findByText('Installation canceled.')).toBeInTheDocument();
+  fireEvent.click(install);
+  expect(prompt).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('iPhone or iPad')).toBeVisible();
+  act(() => {
+    window.dispatchEvent(new Event('appinstalled'));
+  });
+  expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
+});
+
+test('standalone launches do not offer installation', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('standalone') }));
+  visit();
+  expect(screen.queryByRole('button', { name: 'Install' })).toBeNull();
+  expect(screen.getByText('PWA Samples is installed')).toBeVisible();
+});
+
+test('the sensor guide remains accessible even without sensor support', async () => {
+  visit('/lights');
+  expect(await screen.findByText(/isn’t exposing the ambient light/)).toBeVisible();
+  fireEvent.click(screen.getByText('How to enable it in Chrome'));
+  expect(screen.getByText('Experimental Web Platform features')).toBeVisible();
+  expect(screen.getByRole('link', { name: /Chrome’s guide/ })).toHaveAttribute(
+    'href',
+    'https://developer.chrome.com/docs/web-platform/chrome-flags'
+  );
+});
+
+test('the offline exercise links to the saved list', async () => {
+  visit('/localstorage');
+  expect(await screen.findByText(/airplane mode/i, { selector: 'h3' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'this page' })).toHaveAttribute('href', '/localstorage');
+  expect(screen.getByText(/same browser and profile/)).toBeVisible();
+});
+
+test('speech languages load asynchronously and the selected regional voice is used', async () => {
+  const voices = [
+    { lang: 'en-US', name: 'English' },
+    { lang: 'pt-BR', name: 'Brazil' },
+    { lang: 'pt_BR', name: 'Another Brazilian voice' },
+    { lang: 'pt-PT', name: 'Portugal' },
+  ];
+  const getVoices = vi.fn().mockReturnValue([]);
+  const speak = vi.fn();
+  const synth = Object.assign(new EventTarget(), { getVoices, speak, cancel: vi.fn() });
+  vi.stubGlobal('speechSynthesis', synth);
+  vi.stubGlobal(
+    'SpeechSynthesisUtterance',
+    class {
+      constructor(public text: string) {}
+    }
+  );
+  visit('/text-to-speech');
+  const select = await screen.findByRole('combobox', { name: 'Language' });
+  expect(select).toBeDisabled();
+  getVoices.mockReturnValue(voices);
+  act(() => {
+    synth.dispatchEvent(new Event('voiceschanged'));
+  });
+  expect(screen.getAllByRole('option')).toHaveLength(3);
+  fireEvent.change(select, { target: { value: 'pt-br' } });
+  act(() => {
+    synth.dispatchEvent(new Event('voiceschanged'));
+  });
+  fireEvent.change(screen.getByLabelText('Text to read'), { target: { value: 'Olá' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Read aloud' }));
+  expect(speak).toHaveBeenCalledWith(
+    expect.objectContaining({ text: 'Olá', lang: 'pt-BR', voice: voices[1] })
+  );
+});
+
+test('mobile recognition highlights the result and keeps the transcript inline', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width') }));
+  vi.stubGlobal(
+    'SpeechRecognition',
+    class {
+      onresult!: (e: unknown) => void;
+      onend!: () => void;
+      start() {}
+      stop() {
+        this.onresult({ results: [[{ transcript: 'Testing the microphone' }]] });
+        this.onend();
+      }
+      abort() {}
+    }
+  );
+  const show = vi.fn();
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { value: show, configurable: true });
+  try {
+    visit('/speech-recognition');
+    fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop listening' }));
+    expect(show).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status', { name: 'Transcript' })).toHaveTextContent('Testing the microphone');
+  } finally {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  }
 });

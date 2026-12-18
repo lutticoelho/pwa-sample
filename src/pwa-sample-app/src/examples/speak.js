@@ -1,6 +1,9 @@
-export function readAloud(text) {
+export function readAloud(text, voice) {
   const message = new SpeechSynthesisUtterance(text);
-  message.lang = 'en-US';
+  if (voice) {
+    message.voice = voice;
+    message.lang = voice.lang;
+  }
   speechSynthesis.cancel();
   speechSynthesis.speak(message);
   return message;

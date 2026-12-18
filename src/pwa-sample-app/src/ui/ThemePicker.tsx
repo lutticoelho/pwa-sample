@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 
 const choices = [
-  ['system', Monitor, 'Use device theme'],
+  ['system', Monitor, 'System theme'],
   ['light', Sun, 'Light mode'],
   ['dark', Moon, 'Dark mode'],
 ] as const;
@@ -25,8 +25,7 @@ export default function ThemePicker() {
   }, [theme]);
 
   function change(value: string) {
-    if (value === 'system') delete root.dataset.theme;
-    else root.dataset.theme = value;
+    root.dataset.theme = value;
     setTheme(value);
     try {
       if (value === 'system') localStorage.removeItem('pwa-samples.theme');

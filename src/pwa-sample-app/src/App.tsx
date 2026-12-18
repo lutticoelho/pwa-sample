@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronRight, CodeXml, Github, WifiOff } from 'lucide-rea
 import { features, groups, repository } from './features';
 import ThemePicker from './ui/ThemePicker';
 import FeatureLayout from './ui/FeatureLayout';
+import InstallSection, { useInstallation } from './ui/InstallSection';
 import Diagram from './ui/Diagram';
 
 function Catalog() {
@@ -25,7 +26,7 @@ function Catalog() {
   );
 }
 
-function Home() {
+function Home({ installation }: { installation: ReturnType<typeof useInstallation> }) {
   return (
     <div className="home">
       <div className="intro">
@@ -42,11 +43,13 @@ function Home() {
         <Diagram />
       </div>
       <Catalog />
+      <InstallSection {...installation} />
     </div>
   );
 }
 
 export default function App() {
+  const installation = useInstallation();
   const [offline, setOffline] = useState(!navigator.onLine);
   const { pathname } = useLocation();
   const main = useRef<HTMLElement>(null);
@@ -101,7 +104,9 @@ export default function App() {
       )}
       <main className="wrap" id="main" tabIndex={-1} ref={main}>
         <Switch>
-          <Route exact path="/" component={Home} />
+          <Route exact path="/">
+            <Home installation={installation} />
+          </Route>
           {features.map((feature) => (
             <Route key={feature.path} exact path={feature.path}>
               <div className="detail">
