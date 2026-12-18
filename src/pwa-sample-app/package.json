@@ -16,7 +16,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/dm-mono": "^5.3.1",
-    "@sentry/browser": "^5.15.4",
+    "@sentry/browser": "^7.119.1",
     "highlight.js": "^11.13.0",
     "lucide-react": "^0.468.0",
     "react": "^16.13.1",
