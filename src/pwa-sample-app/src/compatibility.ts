@@ -1,5 +1,9 @@
 // Check only the API surface. Opening a route must never activate a device.
 interface Capability {
+  api: string;
+  requirements: string;
+  note: string;
+  experimental?: boolean;
   available: () => boolean;
   secure?: boolean;
   permission?: 'camera' | 'microphone' | 'geolocation';
@@ -9,18 +13,29 @@ interface Capability {
 const mediaAvailable = () => typeof navigator.mediaDevices?.getUserMedia === 'function';
 const capabilities = {
   camera: {
+    api: 'MediaDevices.getUserMedia',
+    requirements:
+      'A camera and permission to use it. Your browser may ask for access when you select Enable camera.',
+    note: 'The preview and photos stay in this tab. Turn off the camera to release it.',
     available: mediaAvailable,
     secure: true,
     permission: 'camera',
     missing: 'This browser cannot request camera access. Try a browser with media capture support.',
   },
   microphone: {
+    api: 'MediaDevices.getUserMedia + MediaRecorder',
+    requirements: 'A microphone, permission to use it and support for recording audio.',
+    note: 'Enabling the microphone lets you select the input. Recording starts only when you select Record.',
     available: () => mediaAvailable() && typeof window.MediaRecorder === 'function',
     secure: true,
     permission: 'microphone',
     missing: 'Recording needs both microphone access and MediaRecorder. Try another browser.',
   },
   location: {
+    api: 'Geolocation.watchPosition',
+    requirements:
+      'Location services must be on. Your browser may ask for permission when you select Get location.',
+    note: 'The coordinates stay on this page until you choose to open the map, which shares them with OpenStreetMap.',
     available: () =>
       typeof navigator.geolocation?.watchPosition === 'function' &&
       typeof navigator.geolocation.clearWatch === 'function',
@@ -30,18 +45,32 @@ const capabilities = {
       'Location services are unavailable here. Check your device settings or try another browser.',
   },
   light: {
+    api: 'AmbientLightSensor',
+    requirements:
+      'A light sensor that the browser can access. Some browsers also require experimental features.',
+    note: 'Open Try it for setup instructions. Even when the API is present, the device may have no accessible sensor.',
+    experimental: true,
     available: () => typeof Reflect.get(window, 'AmbientLightSensor') === 'function',
     secure: true,
     missing: 'This browser isn’t exposing the ambient light sensor. Check the setup instructions below.',
   },
   speech: {
+    api: 'SpeechRecognition',
+    requirements:
+      'A microphone and permission to recognize speech. Some browsers also require a connection.',
+    note: 'This sample listens for English. Your browser may send audio to a speech service for transcription.',
     available: () =>
       ['SpeechRecognition', 'webkitSpeechRecognition'].some(
         (name) => typeof Reflect.get(window, name) === 'function'
       ),
+    secure: true,
     missing: 'Speech recognition is unavailable here. Try a browser with speech recognition support.',
   },
   speak: {
+    api: 'SpeechSynthesis',
+    requirements:
+      'A voice for the selected language and an audio output. Available voices depend on your device.',
+    note: 'Some voices need a connection. If playback fails offline, try a voice installed on your device.',
     available: () =>
       typeof window.speechSynthesis?.speak === 'function' &&
       typeof window.speechSynthesis.cancel === 'function' &&
@@ -49,15 +78,25 @@ const capabilities = {
     missing: 'This browser cannot read text aloud. Try another browser with speech synthesis.',
   },
   vibrate: {
+    api: 'Navigator.vibrate',
+    requirements: 'A vibration motor and device settings that allow vibration.',
+    note: 'A successful request means the browser accepted the pattern. Only you can confirm whether the device vibrated.',
     available: () => typeof navigator.vibrate === 'function',
     missing: 'This browser cannot request vibrations. Try a compatible mobile browser and device.',
   },
   updates: {
+    api: 'ServiceWorkerRegistration.update',
+    requirements:
+      'A production build with an active service worker. Connect to the internet to check for published releases.',
+    note: 'The simulation also works offline. The live lab uses a separate service worker and requires a connection.',
     available: () => typeof navigator.serviceWorker?.register === 'function',
     secure: true,
     missing: 'This browser needs service worker support to install updates.',
   },
   storage: {
+    api: 'Window.localStorage',
+    requirements: 'Site data must be allowed and there must be space for the new value.',
+    note: 'This check leaves your data untouched. To reopen the page offline, wait for the service worker to finish caching it.',
     available: () =>
       typeof window.localStorage?.getItem === 'function' &&
       typeof window.localStorage.setItem === 'function',
@@ -67,8 +106,12 @@ const capabilities = {
 
 export type Example = keyof typeof capabilities;
 
+export function requirementsFor(example: Example): Capability {
+  return capabilities[example];
+}
+
 export function checkSupport(example: Example) {
-  const capability: Capability = capabilities[example];
+  const capability = requirementsFor(example);
   if (capability.secure && window.isSecureContext === false) {
     return {
       label: 'HTTPS required',

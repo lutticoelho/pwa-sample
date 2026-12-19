@@ -102,3 +102,18 @@ and reopen of all tabs and installed windows when migrating. No site data needs 
    within that scope, serves a different label from each worker, and persists a separate
    `pwa-samples.live-lab` message. The lab is excluded from root precaching and SPA
    navigation fallback. Both exercises have a button to erase only their test message.
+
+### Device compatibility
+
+Open `/compatibility` from the home page to check all samples in the catalog, including
+those unavailable in this browser. The count measures API detection in the current
+context. A blocked permission does not remove a detected API from that count.
+Permission checks are passive and limited to camera, microphone and geolocation.
+Browsers that cannot answer a permission query show **Permission unknown**.
+
+The report checks again when the page becomes visible or the visitor selects
+**Check again**. The results stay in memory and the page works with the cached app
+shell. Each row opens the existing sample. On mobile, **Compatibility** is next to
+**Try it** and **View code**. On desktop, use **Show compatibility** above the two
+panels. Add hardware requirements and usage notes to the corresponding entry in
+`src/compatibility.ts` when adding a sample.

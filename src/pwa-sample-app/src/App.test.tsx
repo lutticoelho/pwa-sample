@@ -380,3 +380,119 @@ test('light readings stop when leaving the sample', async () => {
   fireEvent.click(screen.getByText('All features'));
   expect(stop).toHaveBeenCalledOnce();
 });
+
+test('the compatibility report checks all samples without activating devices or writing data', async () => {
+  const capture = vi.fn();
+  setNavigator('mediaDevices', { getUserMedia: capture });
+  setNavigator('geolocation', { watchPosition: capture, clearWatch: vi.fn() });
+  setNavigator('vibrate', capture);
+  vi.stubGlobal('MediaRecorder', class {});
+  vi.stubGlobal('SpeechRecognition', capture);
+  vi.stubGlobal('AmbientLightSensor', capture);
+  const query = vi.fn().mockImplementation(async ({ name }) => {
+    if (name === 'microphone') throw new TypeError();
+    return Object.assign(new EventTarget(), { state: name === 'camera' ? 'denied' : 'prompt' });
+  });
+  setNavigator('permissions', { query });
+  const write = vi.spyOn(Storage.prototype, 'setItem');
+  visit();
+  fireEvent.click(screen.getByRole('link', { name: 'Check device compatibility' }));
+  expect(await screen.findByRole('heading', { name: 'Device compatibility' })).toBeVisible();
+  expect(await screen.findByText('Permission blocked')).toBeVisible();
+  expect(screen.getByText('Permission unknown')).toBeVisible();
+  expect(screen.getByText('Permission required')).toBeVisible();
+  const count = screen.getAllByText('API detected').length;
+  expect(screen.getByText(count + ' of ' + features.length)).toBeVisible();
+  for (const { path, title } of features) {
+    const link = screen.getByRole('link', { name: title });
+    expect(link).toHaveAttribute('href', path);
+    expect(link).toHaveAccessibleDescription();
+  }
+  expect(screen.getByRole('link', { name: 'Camera' })).toHaveAccessibleDescription(
+    /API detected.*Permission blocked/
+  );
+  expect(query).toHaveBeenCalledTimes(3);
+  expect(capture).not.toHaveBeenCalled();
+  expect(write).not.toHaveBeenCalled();
+});
+
+test('rechecking updates the detected total and re-reads API presence on resume', () => {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  setNavigator('vibrate', undefined);
+  visit('/compatibility');
+  const link = screen.getByRole('link', { name: 'Vibration' });
+  const baseline = screen.getAllByText('API detected').length;
+  expect(link).toHaveAccessibleDescription('Unavailable');
+  const vibrate = vi.fn();
+  setNavigator('vibrate', vibrate);
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+  expect(link).toHaveAccessibleDescription('API detected');
+  expect(screen.getByText(baseline + 1 + ' of ' + features.length)).toBeVisible();
+  setNavigator('vibrate', undefined);
+  fireEvent(document, new Event('visibilitychange'));
+  expect(link).toHaveAccessibleDescription('Unavailable');
+  expect(vibrate).not.toHaveBeenCalled();
+});
+
+test('rechecking replaces listeners and ignores a late permission query', async () => {
+  let resolve!: (p: unknown) => void;
+  const old = Object.assign(new EventTarget(), { state: 'denied' });
+  const latest = Object.assign(new EventTarget(), { state: 'granted' });
+  const remove = vi.spyOn(latest, 'removeEventListener');
+  const query = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise((r) => {
+        resolve = r;
+      })
+    )
+    .mockResolvedValue(latest);
+  setNavigator('mediaDevices', { getUserMedia: vi.fn() });
+  setNavigator('permissions', { query });
+  vi.stubGlobal('MediaRecorder', undefined);
+  visit('/compatibility');
+  fireEvent.click(screen.getByText('Check again'));
+  expect(await screen.findByText('Permission granted')).toBeVisible();
+  await act(async () => {
+    resolve(old);
+  });
+  expect(screen.queryByText('Permission blocked')).toBeNull();
+  act(() => {
+    latest.state = 'prompt';
+    latest.dispatchEvent(new Event('change'));
+  });
+  expect(screen.getByText('Permission required')).toBeVisible();
+  fireEvent.click(screen.getByText('All features'));
+  expect(remove).toHaveBeenCalledWith('change', expect.any(Function));
+});
+
+test('an insecure report distinguishes HTTPS from unsupported APIs without querying permission', () => {
+  vi.stubGlobal('isSecureContext', false);
+  const query = vi.fn();
+  setNavigator('permissions', { query });
+  visit('/compatibility');
+  expect(screen.getByRole('link', { name: 'Camera' })).toHaveAccessibleDescription('HTTPS required');
+  expect(screen.getByRole('link', { name: 'Local storage' })).toHaveAccessibleDescription(
+    'API detected'
+  );
+  expect(query).not.toHaveBeenCalled();
+});
+
+test.each(features)('$path exposes its requirements and a link back to the report', async (feature) => {
+  visit(feature.path);
+  const button = screen.getByRole('button', { name: 'Compatibility' });
+  fireEvent.click(button);
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('region', { name: 'Feature requirements' })).toBeVisible();
+  fireEvent.click(screen.getByRole('link', { name: 'Check all features' }));
+  expect(screen.getByRole('heading', { name: 'Device compatibility' })).toBeVisible();
+});
+
+test('opening compatibility stops a running mobile capture', async () => {
+  const clearWatch = vi.fn();
+  setNavigator('geolocation', { watchPosition: vi.fn(() => 23), clearWatch });
+  visit('/geolocation');
+  fireEvent.click(await screen.findByText('Get location'));
+  fireEvent.click(screen.getByRole('button', { name: 'Compatibility' }));
+  expect(clearWatch).toHaveBeenCalledWith(23);
+});

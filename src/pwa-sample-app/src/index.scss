@@ -286,7 +286,7 @@ p {
     border-bottom: 1px solid var(--line);
     min-height: clamp(54px, 7.2vh, 68px);
     padding-block: 8px;
-    svg:last-child {
+    > svg:last-child {
       margin-left: auto;
       color: var(--muted);
       width: 19px;
@@ -798,7 +798,13 @@ dialog.transcript {
     width: 17px;
     height: 17px;
   }
-  p {
+  .limited {
+    color: var(--accent);
+  }
+  .detected svg {
+    color: var(--string);
+  }
+  .permission-help {
     width: 100%;
   }
 }
@@ -889,5 +895,165 @@ dialog.transcript {
       margin: 0;
       flex-shrink: 0;
     }
+  }
+}
+
+.check-device {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+.device-report {
+  display: grid;
+  grid-template-columns: minmax(0, 39%) minmax(0, 54%);
+  max-width: 1110px;
+  margin: auto;
+  justify-content: space-between;
+  padding-block: 38px 52px;
+  h1 {
+    font-size: clamp(2.35rem, 4.5vw, 3.7rem);
+    margin-bottom: 30px;
+  }
+  .report-intro {
+    max-width: 400px;
+  }
+  .report-count {
+    font-size: 1.05rem;
+    font-weight: 550;
+    strong {
+      font-size: 1.6rem;
+      letter-spacing: -0.045em;
+      margin-right: 4px;
+    }
+  }
+  .report-meter {
+    display: flex;
+    gap: 4px;
+    margin: 10px 0 20px;
+    span {
+      flex: 1;
+      height: 6px;
+      background: var(--line);
+    }
+    .detected {
+      background: var(--accent);
+    }
+  }
+  .refresh-report {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    small {
+      font-size: 0.82rem;
+    }
+  }
+  .catalog {
+    a {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 12px;
+      min-height: 60px;
+      font-size: 1.04rem;
+      > svg:last-child {
+        grid-column: 4;
+      }
+    }
+    .compatibility {
+      flex-direction: column;
+      align-items: flex-end;
+      font-size: 0.85rem;
+      font-weight: 450;
+      margin: 0;
+      letter-spacing: normal;
+      gap: 2px;
+      svg {
+        width: 15px;
+        height: 15px;
+      }
+    }
+  }
+}
+@media (max-width: 930px) {
+  .device-report {
+    display: block;
+    max-width: 590px;
+    padding-block: 10px 40px;
+    h1 {
+      font-size: clamp(2rem, 7.6vw, 2.55rem);
+      margin: 10px 0 14px;
+    }
+    .report-intro {
+      max-width: none;
+      margin-bottom: 28px;
+    }
+    .report-meter {
+      margin-block: 6px 12px;
+    }
+  }
+}
+@media (max-width: 520px) {
+  .device-report .catalog {
+    a {
+      grid-template-columns: auto 1fr auto;
+      row-gap: 3px;
+      padding-block: 12px;
+      > svg {
+        grid-row: 1;
+      }
+      > svg:last-child {
+        grid-column: 3;
+        grid-row: 1 / span 2;
+      }
+    }
+    .compatibility {
+      grid-column: 2;
+      flex-direction: row;
+      align-items: center;
+      gap: 3px 10px;
+    }
+  }
+}
+
+button.requirements-toggle {
+  display: none;
+}
+@media (min-width: 1100px) {
+  button.requirements-toggle {
+    display: inline-flex;
+  }
+}
+.requirements {
+  max-width: 64ch;
+  margin-top: 18px;
+  h2 {
+    display: block;
+    margin: 0 0 12px;
+    color: var(--ink);
+    font:
+      500 1.03rem/1.5 'DM Mono',
+      monospace;
+  }
+  ul {
+    padding-left: 20px;
+    margin-bottom: 8px;
+  }
+  li + li {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 520px) {
+  .views {
+    justify-content: space-between;
+    gap: 8px;
+    button {
+      font-size: 0.92rem;
+    }
+  }
+}
+@media (max-width: 379px) {
+  .views svg {
+    display: none;
   }
 }
