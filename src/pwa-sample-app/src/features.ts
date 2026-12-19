@@ -213,8 +213,8 @@ copyText('Hello from the web!').catch(console.error);
         'Expand a preview to fill your screen and return to the page.',
         'Fullscreen/fullscreen',
         'fullscreen',
-`const preview = document.querySelector('.fullscreen-preview');
-if (preview) toggleFullscreen(preview).catch(console.error);`
+        `const preview = document.querySelector('.fullscreen-preview');
+if (preview) toggleFullscreen(preview).catch(console.error);`,
         'Fullscreen_API'
       ),
       feature(
