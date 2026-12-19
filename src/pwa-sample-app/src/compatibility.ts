@@ -63,6 +63,7 @@ const capabilities = {
       ['SpeechRecognition', 'webkitSpeechRecognition'].some(
         (name) => typeof Reflect.get(window, name) === 'function'
       ),
+    secure: true,
     missing: 'Speech recognition is unavailable here. Try a browser with speech recognition support.',
   },
   speak: {
