@@ -131,8 +131,8 @@ function DeviceCompatibility() {
           </strong>{' '}
           API checks passed
           <div className="report-meter" aria-hidden="true">
-            {Array.from(report.checks.keys()).map((key, i) => (
-              <span key={key} className={i < detected ? 'detected' : ''} />
+            {Array.from(report.checks.keys()).map((key) => (
+              <span key={key} className={report.checks.get(key)?.reason ? '' : 'detected'} />
             ))}
           </div>
           <span className="sr-only">Checked at {report.checkedAt.toLocaleTimeString()}</span>
