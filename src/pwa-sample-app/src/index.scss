@@ -1194,3 +1194,61 @@ button.requirements-toggle {
     background: var(--accent);
   }
 }
+
+.db-records {
+  list-style: none;
+  padding: 0;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  strong {
+    font-family: 'DM Mono', monospace;
+    color: var(--accent);
+  }
+  p {
+    white-space: pre-wrap;
+    margin: 4px 0;
+  }
+  button {
+    padding: 10px 12px;
+  }
+}
+
+.network-results {
+  margin: 0 0 24px;
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    border-bottom: 1px solid var(--line);
+    padding-block: 16px;
+  }
+  dt {
+    color: var(--muted);
+    text-transform: none;
+  }
+  dd {
+    margin-left: auto;
+    text-align: right;
+    font-size: 1.1rem;
+  }
+  svg {
+    vertical-align: middle;
+    margin-right: 8px;
+    color: var(--accent);
+  }
+}
+
+.network-results time,
+.db-records time {
+  display: block;
+  font: 0.85rem/1.5 'DM Sans', sans-serif;
+  color: var(--muted);
+}

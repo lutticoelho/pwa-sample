@@ -65,6 +65,24 @@ Open `/compatibility` to check API availability without activating any demo.
 The clipboard check tests for write support. Read access can be restricted independently.
 The demo pages and source code work offline once cached. Sharing destinations can require a network connection.
 
+## Files, storage and connectivity
+
+- On `/file-access`, choose a UTF-8 text file up to 1 MiB. Edit the text and
+  download a separate copy. The picker uses `showOpenFilePicker` when available
+  and a file input elsewhere. The demo keeps the draft in memory and never
+  uploads the file or writes to the original.
+- On `/indexeddb`, save two key/value pairs, then update one by reusing its key.
+  Each record includes a timestamp. Reopen this page offline in the same browser
+  profile and select **Read records**. Delete a record and check that the other
+  record and the local storage demo are unchanged. The database
+  `pwa-samples.indexeddb` opens only on an explicit action.
+- On `/network-status`, select **Test connection** while online and again after
+  turning off Wi-Fi and mobile data. The browser status follows online/offline
+  events. A separate request checks for the text `ok` at `/network-check.txt`
+  with a five-second timeout. Keep that file out of the precache and SPA fallback,
+  and preserve its `no-store` header. A cached app can continue working while the
+  check fails. The result applies only to this site.
+
 ## Device sensors
 
 Open `/device-orientation` or `/device-motion` on a phone over HTTPS. Each

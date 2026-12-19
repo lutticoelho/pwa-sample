@@ -30,17 +30,20 @@ afterEach(() => {
 
 test('the catalog exposes every sample and shows the current total', () => {
   visit();
-  expect(screen.getByText(/Try 15 features on this device/)).toBeVisible();
+  expect(screen.getByText(/Try 18 features on this device/)).toBeVisible();
   expect(features.map((f) => f.path).sort()).toEqual([
     '/camera',
     '/clipboard',
     '/device-motion',
     '/device-orientation',
+    '/file-access',
     '/fullscreen',
     '/geolocation',
+    '/indexeddb',
     '/lights',
     '/localstorage',
     '/microphone',
+    '/network-status',
     '/share',
     '/speech-recognition',
     '/text-to-speech',
