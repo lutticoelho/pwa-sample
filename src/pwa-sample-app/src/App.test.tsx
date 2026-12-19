@@ -28,18 +28,23 @@ afterEach(() => {
   for (const key of ['permissions', 'geolocation', 'vibrate']) Reflect.deleteProperty(navigator, key);
 });
 
-test('the catalog exposes all eight original URLs and the updates demo', () => {
+test('the catalog exposes every sample and shows the current total', () => {
   visit();
+  expect(screen.getByText(/Try 13 features on this device/)).toBeVisible();
   expect(features.map((f) => f.path).sort()).toEqual([
     '/camera',
+    '/clipboard',
+    '/fullscreen',
     '/geolocation',
     '/lights',
     '/localstorage',
     '/microphone',
+    '/share',
     '/speech-recognition',
     '/text-to-speech',
     '/updates',
     '/vibrate',
+    '/wake-lock',
   ]);
   for (const { path, title } of features) {
     expect(screen.getByRole('link', { name: title })).toHaveAttribute('href', path);

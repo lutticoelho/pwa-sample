@@ -91,7 +91,7 @@ function Home({ installation }: { installation: ReturnType<typeof useInstallatio
           browser do<span>?</span>
         </h1>
         <p>
-          Try nine features on this device.
+          Try {features.length} features on this device.
           <br />
           No installation needed.
         </p>

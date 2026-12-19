@@ -1,6 +1,10 @@
 import { lazy, ComponentType } from 'react';
 import {
   AudioLines,
+  Clipboard,
+  Maximize,
+  Share2,
+  SunMedium,
   RefreshCw,
   Camera,
   Database,
@@ -165,6 +169,66 @@ setTimeout(stopWatching, 5000);`,
         'const stop = measureLight(console.log, console.warn);\nsetTimeout(stop, 10000);',
         'AmbientLightSensor',
         SensorGuide
+      ),
+    ],
+  },
+  {
+    title: 'Sharing & clipboard',
+    items: [
+      feature(
+        '/share',
+        'Native share',
+        Share2,
+        'Send a message and a link using your device’s share menu.',
+        'Share/share',
+        'share',
+        `sharePage('Try these browser features!', location.origin + '/')
+  .catch(error => {
+    if (error.name !== 'AbortError') console.error(error);
+  });`,
+        'Navigator/share'
+      ),
+      feature(
+        '/clipboard',
+        'Clipboard',
+        Clipboard,
+        'Copy a message, then paste it back to see what the clipboard holds.',
+        'Clipboard/clipboard',
+        'clipboard',
+        `// Run each action from its own button click.
+copyText('Hello from the web!').catch(console.error);
+// In the Paste button handler:
+// pasteText().then(text => console.log(text.length)).catch(console.error);`,
+        'Clipboard'
+      ),
+    ],
+  },
+  {
+    title: 'Screen',
+    items: [
+      feature(
+        '/fullscreen',
+        'Fullscreen',
+        Maximize,
+        'Expand a preview to fill your screen and return to the page.',
+        'Fullscreen/fullscreen',
+        'fullscreen',
+        `// Click again or press Escape to exit.
+toggleFullscreen(document.documentElement).catch(console.error);`,
+        'Fullscreen_API'
+      ),
+      feature(
+        '/wake-lock',
+        'Screen wake lock',
+        SunMedium,
+        'Keep your screen awake while this demo is visible.',
+        'WakeLock/wake-lock',
+        'wakeLock',
+        `keepScreenAwake().then(lock => {
+  lock.addEventListener('release', () => console.log('Released'));
+  setTimeout(() => lock.release(), 15000);
+}).catch(console.error);`,
+        'Screen_Wake_Lock_API'
       ),
     ],
   },

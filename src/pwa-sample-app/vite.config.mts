@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { loadEnv } from 'vite';
+import pkg from './package.json' with { type: 'json' };
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -17,11 +17,10 @@ function commit() {
   }
 }
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'REACT_APP_');
+export default defineConfig(() => {
   // Use one identity for the running bundle and the uncached release endpoint.
   const release = JSON.stringify({
-    version: env.REACT_APP_VERSION || 'local',
+    version: pkg.version,
     commit: commit(),
     buildDate: new Date().toISOString(),
   });
@@ -35,6 +34,9 @@ export default defineConfig(({ mode }) => {
     plugins: [
       {
         name: 'release-metadata',
+        transformIndexHtml(html) {
+          return html.replace('__APP_VERSION__', pkg.version);
+        },
         generateBundle() {
           this.emitFile({ type: 'asset', fileName: 'version.json', source: release });
         },

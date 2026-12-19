@@ -19,7 +19,7 @@ Match the Worker name in `wrangler.jsonc` to the dashboard before the first depl
 Wrangler serves the `build/` directory as static assets with a fallback to the React router.
 The browser service worker at `/service-worker.js` provides offline navigation.
 
-The optional build variables `REACT_APP_VERSION`, `REACT_APP_SENTRY_DSN` and `REACT_APP_GA`
+The optional build variables `REACT_APP_SENTRY_DSN` and `REACT_APP_GA`
 are public values embedded in the client bundle. Keep secrets out of these variables.
 
 ## Verify before switching the domain
@@ -52,6 +52,19 @@ mode is selected. On a phone, open each example without granting permission, swi
 to View code, and copy the JavaScript. Verify that the browser only requests a device
 after explicit activation. Leave a running demo and check that capture ends.
 
+## Sharing, clipboard and screen demos
+
+| Route | Try it |
+| --- | --- |
+| `/share` | Edit a message and open the system share menu. Cancel or choose an app. The shared URL is the site root without query parameters or fragments. |
+| `/clipboard` | Copy a short message. Select **Paste text** to read the clipboard, or use the device’s paste command if reading is unavailable or blocked. |
+| `/fullscreen` | Expand the illustration, then exit with the button or Escape. |
+| `/wake-lock` | Keep the screen awake. Switch tabs or leave the demo and verify the lock is released. Returning requires another click. |
+
+Open `/compatibility` to check API availability without activating any demo.
+The clipboard check tests for write support. Read access can be restricted independently.
+The demo pages and source code work offline once cached. Sharing destinations can require a network connection.
+
 ## Checking compatibility
 
 Each example ID in `src/features.ts` selects both the JavaScript helper and a passive
@@ -73,8 +86,11 @@ On unsupported devices check that the example and any setup instructions remain 
 
 The production build writes the same release information into the bundle and
 `/version.json` (version, short commit when available and UTC build time).
-`REACT_APP_VERSION` is a display label. Rebuilding the same version still produces
-a new build identity. The JSON endpoint is never precached and uses `no-store`.
+The version in `package.json` also feeds the initial HTML title and the Sentry release.
+To prepare a release, run `npm version minor --no-git-tag-version` here (or use
+`patch` or `major` as appropriate). Commit both package files. Remove any old
+`REACT_APP_VERSION` setting from CI when convenient. It no longer controls the app.
+Rebuilding the same version still produces a new build identity. The JSON endpoint is never precached and uses `no-store`.
 The browser only offers an update after a replacement worker finishes installing.
 
 React owns the single root registration. Keep `/service-worker.js` and its scope
@@ -93,7 +109,7 @@ and reopen of all tabs and installed windows when migrating. No site data needs 
 
 1. Build and run the Wrangler preview. Visit `/updates`, wait for offline access, save
    a list item on `/localstorage` and choose a theme. Keep both tabs open.
-2. Rebuild with a different release label or code change. Serve the second build on
+2. Rebuild with a new package version or code change. Serve the second build on
    the same origin. Select **Check for updates**. Confirm **Later** leaves the current
    version running and **Update now** switches builds. Check the other tab independently.
 3. Go offline, reopen the saved list in the same profile and confirm the item and theme.
