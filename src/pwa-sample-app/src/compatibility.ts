@@ -8,7 +8,7 @@ interface Capability {
   preview?: boolean;
   available: (() => boolean) | 'manual';
   secure?: boolean;
-  permission?: 'camera' | 'microphone' | 'geolocation';
+  permission?: 'camera' | 'microphone' | 'geolocation' | 'notifications';
   missing: string;
 }
 
@@ -112,6 +112,40 @@ const capabilities = {
     note: 'A successful request means the browser accepted the pattern. Only you can confirm whether the device vibrated.',
     available: () => typeof navigator.vibrate === 'function',
     missing: 'This browser cannot request vibrations. Try a compatible mobile browser and device.',
+  },
+  notifications: {
+    api: 'Notifications API + ServiceWorkerRegistration.showNotification',
+    requirements: 'Allow notifications and wait for this app’s service worker to activate.',
+    note: 'On iPhone or iPad, try opening the app from the Home Screen. This local test does not require a push subscription or a server.',
+    available: () =>
+      typeof window.Notification?.requestPermission === 'function' &&
+      typeof navigator.serviceWorker?.getRegistration === 'function' &&
+      typeof window.ServiceWorkerRegistration?.prototype.showNotification === 'function',
+    permission: 'notifications',
+    secure: true,
+    missing: 'Local notifications need a compatible browser and service worker. On iPhone or iPad, install the app on the Home Screen and launch it there.',
+  },
+  mediaSession: {
+    api: 'Media Session API',
+    requirements: 'Start audio playback and check the system media controls.',
+    note: 'Lock screen controls depend on your device and browser. Background playback may pause under power-saving rules.',
+    available: () =>
+      typeof navigator.mediaSession?.setActionHandler === 'function' &&
+      typeof window.MediaMetadata === 'function',
+    preview: true,
+    missing: 'System media controls are unavailable here. You can still play the sample track.',
+  },
+  pictureInPicture: {
+    api: 'Picture-in-Picture API',
+    requirements: 'Allow picture-in-picture for video in your browser and device settings.',
+    note: 'Your browser controls the size, placement and available buttons. An embedded page may need permission from its parent.',
+    available: () =>
+      (document.pictureInPictureEnabled &&
+        typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function' &&
+        typeof document.exitPictureInPicture === 'function') ||
+      typeof Reflect.get(HTMLVideoElement.prototype, 'webkitSetPresentationMode') === 'function',
+    preview: true,
+    missing: 'Floating video is unavailable here. Try the video player’s own menu or watch the sample inline.',
   },
   shortcuts: {
     api: 'Web app manifest · shortcuts',

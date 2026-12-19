@@ -32,7 +32,10 @@ export default function Compatibility({
   experimental?: boolean;
 }) {
   const [permission, setPermission] = useState<keyof typeof states>('checking');
-  const name = support.permission;
+  // Notification.permission is authoritative, even when Permissions reports a grant.
+  // The demo handles its live permission changes. The report refreshes on resume.
+  const notifications = support.permission === 'notifications';
+  const name = notifications ? undefined : support.permission;
   useEffect(() => {
     if (!name) return;
     setPermission('checking');
@@ -63,7 +66,10 @@ export default function Compatibility({
   }, [name, revision]);
 
   const Icon = support.manual ? Smartphone : support.reason ? CircleMinus : CircleCheck;
-  const access = name && states[permission];
+  const access =
+    notifications && id
+      ? states[Notification.permission === 'default' ? 'prompt' : Notification.permission]
+      : name && states[permission];
   return (
     <span
       className="compatibility"

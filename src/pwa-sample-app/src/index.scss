@@ -1402,3 +1402,39 @@ button.requirements-toggle {
     border: 0;
   }
 }
+
+.notification-preview,
+.track-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  div {
+    min-width: 0;
+  }
+  p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin: 4px 0 0;
+  }
+}
+.notification-preview {
+  background: var(--soft);
+  padding: 16px;
+  border-left: 3px solid var(--accent);
+  svg {
+    flex: none;
+    color: var(--accent);
+  }
+}
+.track-info {
+  img {
+    width: 94px;
+    height: 94px;
+    flex: none;
+  }
+  strong {
+    font-size: 1.4rem;
+    letter-spacing: -0.03em;
+  }
+}

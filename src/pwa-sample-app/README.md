@@ -52,6 +52,27 @@ mode is selected. On a phone, open each example without granting permission, swi
 to View code, and copy the JavaScript. Verify that the browser only requests a device
 after explicit activation. Leave a running demo and check that capture ends.
 
+## Notifications and media
+
+After the service worker finishes caching the production build, try these routes offline.
+The samples use the site's existing worker and require no external media or push service.
+
+| Route | Try it |
+| --- | --- |
+| `/notifications` | Edit the preview, grant permission, then select **Show notification**. Check the notification center and tap the message to focus or reopen the demo. Test a denied permission separately. |
+| `/media-session` | Play the 32-second instrumental **Orbit**. Pause, resume or seek from your device’s media controls. Leaving the demo releases the controls. |
+| `/picture-in-picture` | Play the silent 12-second video, open the floating window, switch apps and return. Try closing the window using both the OS and the page controls. |
+
+Notifications require HTTPS or localhost and an active service worker. Use a preview
+build rather than the Vite development server. The local notification uses a fixed
+tag. `public/notification-click.js` handles that tag only and opens a fixed local route.
+Use an innocuous message because the system may display it on a locked screen.
+
+The original audio, video and artwork are included with this project. Vite inlines
+the short MP3, MP4 and WebM samples into the lazy demo modules so offline playback
+and seeking do not depend on HTTP range requests. Unsupported system controls leave
+the inline players available. Neither player starts automatically.
+
 ## Installed app demos
 
 Install a production build over HTTPS to test the system menus and icon. The previews
@@ -206,7 +227,8 @@ and reopen of all tabs and installed windows when migrating. No site data needs 
 Open `/compatibility` from the home page to check all samples in the catalog, including
 those unavailable in this browser. The count measures API detection in the current
 context. A blocked permission does not remove a detected API from that count.
-Permission checks are passive and limited to camera, microphone and geolocation.
+Permission checks are passive. The report uses the Permissions API for camera,
+microphone and geolocation. Notifications use `Notification.permission` directly.
 Browsers that cannot answer a permission query show **Permission unknown**.
 
 The report checks again when the page becomes visible or the visitor selects

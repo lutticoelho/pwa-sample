@@ -106,6 +106,15 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
             ZXing reader on GitHub <ArrowUpRight />
           </a>
         )}
+        {feature.example === 'notifications' && (
+          <a
+            href={new URL('../../../public/notification-click.js', feature.github).href}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Notification click handler on GitHub <ArrowUpRight />
+          </a>
+        )}
         <a href={feature.docs} target="_blank" rel="noreferrer">
           API reference on MDN <ArrowUpRight />
         </a>

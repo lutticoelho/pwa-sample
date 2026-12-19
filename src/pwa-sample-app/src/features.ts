@@ -1,5 +1,8 @@
 import { lazy, ComponentType } from 'react';
 import {
+  Headphones,
+  PictureInPicture2,
+  BellRing,
   ListTree,
   Inbox,
   Bell,
@@ -87,6 +90,27 @@ const voices = speechSynthesis.getVoices?.() || [];
 readAloud('Hello from the web!', voices.find(v => v.lang === 'en-US'));
 setTimeout(stopWatching, 5000);`,
         'SpeechSynthesis'
+      ),
+      feature(
+        '/media-session',
+        'Media session',
+        Headphones,
+        'Control audio from your lock screen or desktop media panel.',
+        'MediaSession/media-session',
+        'mediaSession',
+        `// Add an <audio controls src="/track.mp3"> to your page.
+const audio = document.querySelector('audio');
+if (audio && navigator.mediaSession && window.MediaMetadata) {
+  const release = connectMediaSession(audio, {
+    title: 'Orbit', artist: 'PWA Samples'
+  }, console.error);
+  audio.addEventListener('ended', release, { once: true });
+  audio.play().catch(error => {
+    release();
+    console.error(error);
+  });
+}`,
+        'Media_Session_API'
       ),
       feature(
         '/microphone',
@@ -279,6 +303,19 @@ if (preview) toggleFullscreen(preview).catch(console.error);`,
         'Fullscreen_API'
       ),
       feature(
+        '/picture-in-picture',
+        'Picture-in-picture',
+        PictureInPicture2,
+        'Keep a video in view while using another app.',
+        'PictureInPicture/picture-in-picture',
+        'pictureInPicture',
+        `const video = document.querySelector('video');
+if (video && video.readyState >= 1) {
+  toggleWindow(video).catch(console.error);
+}`,
+        'Picture-in-Picture_API'
+      ),
+      feature(
         '/wake-lock',
         'Screen wake lock',
         SunMedium,
@@ -408,6 +445,23 @@ if (content) {
   {
     title: 'App lifecycle',
     items: [
+      feature(
+        '/notifications',
+        'Local notifications',
+        BellRing,
+        'Show a message on this device, even without a connection.',
+        'Notifications/notifications',
+        'notifications',
+        `// Requires an active service worker. Use a separate click for each step.
+if (!window.Notification || !navigator.serviceWorker) {
+  console.log('Notifications unavailable');
+} else if (Notification.permission === 'granted') {
+  showLocalNotification('Hello from your device!').catch(console.error);
+} else {
+  allowNotifications().then(console.log).catch(console.error);
+}`,
+        'ServiceWorkerRegistration/showNotification'
+      ),
       feature(
         '/updates',
         'App updates',

@@ -55,6 +55,7 @@ export default defineConfig(() => {
         injectRegister: null,
         registerType: 'prompt',
         workbox: {
+          importScripts: ['/notification-click.js'],
           skipWaiting: false,
           clientsClaim: true,
           cleanupOutdatedCaches: true,

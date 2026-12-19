@@ -15,3 +15,6 @@
 
 /network-check.txt
   Cache-Control: no-store
+
+/notification-click.js
+  Cache-Control: no-cache
