@@ -1,6 +1,7 @@
 import { lazy, ComponentType } from 'react';
 import {
   AudioLines,
+  RefreshCw,
   Camera,
   Database,
   MapPin,
@@ -179,6 +180,28 @@ setTimeout(stopWatching, 5000);`,
         'storage',
         "saveItems('sample', ['Hello']);\nconsole.log(loadItems('sample'));",
         'Window/localStorage'
+      ),
+    ],
+  },
+  {
+    title: 'App lifecycle',
+    items: [
+      feature(
+        '/updates',
+        'App updates',
+        RefreshCw,
+        'Check for a release and see how updates preserve saved data.',
+        'AppUpdates/app-updates',
+        'updates',
+        `navigator.serviceWorker.ready.then(registration => {
+  watchUpdates(registration, worker => {
+    if (worker && confirm('Update now?')) {
+      applyUpdate(worker).then(() => location.reload()).catch(console.error);
+    }
+  });
+  registration.update().catch(console.error);
+});`,
+        'ServiceWorkerRegistration/update'
       ),
     ],
   },

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Update lab · PWA Samples</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: #b32331;
+        background: #fffefa;
+        color: #212522;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --accent: #ff858d;
+          background: #171918;
+          color: #f4f3ee;
+        }
+      }
+      body {
+        max-width: 32rem;
+        margin: 6vh auto;
+        padding: 0 20px;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      a,
+      output {
+        color: var(--accent);
+      }
+      h1 {
+        letter-spacing: -0.04em;
+        margin-bottom: 0;
+      }
+      input,
+      button {
+        font: inherit;
+        border: 1px solid;
+        border-radius: 0.35rem;
+        padding: 0.65em;
+        margin: 0.5rem 0;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:enabled {
+        background: var(--accent);
+        color: #fffefa;
+      }
+      @media (prefers-color-scheme: dark) {
+        button:enabled {
+          color: #171918;
+        }
+      }
+    </style>
+    <script src="./lab.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <a href="/updates">← App updates</a>
+      <h1>Update lab</h1>
+      <p>
+        This tab has its own service worker. Save a message, download the other release, then activate it
+        to reload this page.
+      </p>
+      <p>Active release · <output id="release">Starting…</output></p>
+      <label for="message">Test message</label>
+      <input id="message" maxlength="150" value="Hello from PWA Samples" />
+      <button id="download" disabled>Save and download</button>
+      <p id="status" role="status"></p>
+      <button id="activate" hidden>Activate and reload</button>
+      <button id="clear" hidden>Clear saved message</button>
+    </main>
+  </body>
+</html>

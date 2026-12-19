@@ -28,7 +28,7 @@ afterEach(() => {
   for (const key of ['permissions', 'geolocation', 'vibrate']) Reflect.deleteProperty(navigator, key);
 });
 
-test('the catalog exposes all eight original URLs', () => {
+test('the catalog exposes all eight original URLs and the updates demo', () => {
   visit();
   expect(features.map((f) => f.path).sort()).toEqual([
     '/camera',
@@ -38,6 +38,7 @@ test('the catalog exposes all eight original URLs', () => {
     '/microphone',
     '/speech-recognition',
     '/text-to-speech',
+    '/updates',
     '/vibrate',
   ]);
   for (const { path, title } of features) {
