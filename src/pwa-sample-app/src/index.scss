@@ -819,3 +819,75 @@ dialog.transcript {
     }
   }
 }
+
+.updates {
+  dl {
+    margin: 0 0 16px;
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-block: 10px;
+    }
+  }
+  dt {
+    text-transform: none;
+    flex-shrink: 0;
+  }
+  dd {
+    font-size: 0.89rem;
+    text-align: right;
+    align-self: center;
+  }
+  time {
+    display: block;
+    font:
+      0.82rem/1.5 'DM Sans',
+      sans-serif;
+    color: var(--muted);
+  }
+  .actions,
+  .guide form,
+  .guide button,
+  .guide [role='status']:not(:empty) {
+    margin-top: 12px;
+  }
+  .guide button.link {
+    display: flex;
+  }
+  .guide strong {
+    color: var(--ink);
+  }
+}
+.update-notice {
+  padding: 18px;
+  background: var(--soft);
+  border-left: 3px solid var(--accent);
+  margin-top: 16px;
+  p {
+    margin-top: 4px;
+    font-size: 0.95rem;
+  }
+  .actions {
+    margin-top: 12px;
+  }
+}
+#root > .update-notice {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding: 16px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  @media (min-width: 800px) {
+    display: flex;
+    gap: 28px;
+    justify-content: center;
+    align-items: center;
+    .actions {
+      margin: 0;
+      flex-shrink: 0;
+    }
+  }
+}

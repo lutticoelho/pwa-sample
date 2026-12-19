@@ -52,6 +52,11 @@ const capabilities = {
     available: () => typeof navigator.vibrate === 'function',
     missing: 'This browser cannot request vibrations. Try a compatible mobile browser and device.',
   },
+  updates: {
+    available: () => typeof navigator.serviceWorker?.register === 'function',
+    secure: true,
+    missing: 'This browser needs service worker support to install updates.',
+  },
   storage: {
     available: () =>
       typeof window.localStorage?.getItem === 'function' &&

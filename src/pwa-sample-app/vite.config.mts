@@ -1,27 +1,64 @@
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
-  envPrefix: 'REACT_APP_',
-  resolve: {
-    alias: { components: fileURLToPath(new URL('./src/components', import.meta.url)) }
-  },
-  build: { outDir: 'build' },
-  plugins: [
-    VitePWA({
-      manifest: false, // Keep the existing public/manifest.json and Android app links.
-      filename: 'service-worker.js',
-      injectRegister: 'script',
-      workbox: {
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/\.well-known\//],
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'manifest.json']
-      }
-    })
-  ],
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/setupTests.ts']
+function commit() {
+  const sha = process.env.WORKERS_CI_COMMIT_SHA || process.env.GITHUB_SHA;
+  if (sha && /^[a-f0-9]{7,64}$/i.test(sha)) return sha.slice(0, 8);
+  try {
+    return execFileSync('git', ['rev-parse', '--short=8', 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return null;
   }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'REACT_APP_');
+  // Use one identity for the running bundle and the uncached release endpoint.
+  const release = JSON.stringify({
+    version: env.REACT_APP_VERSION || 'local',
+    commit: commit(),
+    buildDate: new Date().toISOString(),
+  });
+  return {
+    envPrefix: 'REACT_APP_',
+    define: { __RELEASE__: release },
+    resolve: {
+      alias: { components: fileURLToPath(new URL('./src/components', import.meta.url)) },
+    },
+    build: { outDir: 'build' },
+    plugins: [
+      {
+        name: 'release-metadata',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: release });
+        },
+      },
+      VitePWA({
+        manifest: false,
+        filename: 'service-worker.js',
+        // One registration owner in React, including updates discovered in other tabs.
+        injectRegister: null,
+        registerType: 'prompt',
+        workbox: {
+          skipWaiting: false,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/\.well-known\//, /^\/update-lab\//, /^\/version\.json$/],
+          globIgnores: ['version.json', 'update-lab/**'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'manifest.json'],
+        },
+      }),
+    ],
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/setupTests.ts'],
+    },
+  };
 });

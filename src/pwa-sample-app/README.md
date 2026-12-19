@@ -68,3 +68,37 @@ For a mobile smoke test, open each route at 320px and switch between Try it and 
 code. Check the same routes offline once caching has finished. Revoke a site permission
 in browser settings, return to the demo, grant access again and verify recovery.
 On unsupported devices check that the example and any setup instructions remain readable.
+
+## App updates
+
+The production build writes the same release information into the bundle and
+`/version.json` (version, short commit when available and UTC build time).
+`REACT_APP_VERSION` is a display label. Rebuilding the same version still produces
+a new build identity. The JSON endpoint is never precached and uses `no-store`.
+The browser only offers an update after a replacement worker finishes installing.
+
+React owns the single root registration. Keep `/service-worker.js` and its scope
+stable. Workbox handles precaching and listens for `SKIP_WAITING`. Checks run at
+startup, on reconnect, on return to the foreground and hourly while visible.
+Foreground checks have a one-minute minimum interval. The button on `/updates`
+bypasses the interval. During development, use a production preview for live checks.
+
+**Update now** activates the waiting worker and reloads the current tab. Save unfinished
+work first. Other tabs offer their own reload. **Later** hides the notice for that
+session, and the action remains available on `/updates`. Closing all tabs may activate
+a waiting release normally. Older versions without this UI may need a one-time close
+and reopen of all tabs and installed windows when migrating. No site data needs clearing.
+
+### Verify a release
+
+1. Build and run the Wrangler preview. Visit `/updates`, wait for offline access, save
+   a list item on `/localstorage` and choose a theme. Keep both tabs open.
+2. Rebuild with a different release label or code change. Serve the second build on
+   the same origin. Select **Check for updates**. Confirm **Later** leaves the current
+   version running and **Update now** switches builds. Check the other tab independently.
+3. Go offline, reopen the saved list in the same profile and confirm the item and theme.
+4. The offline simulation writes only `pwa-samples.update-demo`. The live lab at
+   `/update-lab/` needs a connection. It switches between two real worker script URLs
+   within that scope, serves a different label from each worker, and persists a separate
+   `pwa-samples.live-lab` message. The lab is excluded from root precaching and SPA
+   navigation fallback. Both exercises have a button to erase only their test message.
