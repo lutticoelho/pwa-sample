@@ -2,19 +2,27 @@ import { DemoVisible } from './useCapture';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, CodeXml, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { checkSupport } from '../compatibility';
+import { checkSupport, requirementsFor, usageLabel } from '../compatibility';
+import InstallSection, { useInstallation } from './InstallSection';
 import Compatibility, { CompatibilityDetails } from './Compatibility';
 import { Feedback } from './Feedback';
 import type { Feature } from '../features';
 
 const CodeViewer = lazy(() => import('./CodeViewer'));
 
-export default function FeatureLayout({ feature }: { feature: Feature }) {
+export default function FeatureLayout({
+  feature,
+  installation,
+}: {
+  feature: Feature;
+  installation: ReturnType<typeof useInstallation>;
+}) {
   const [view, setView] = useState<'demo' | 'code' | 'compatibility'>('demo');
   const details = view === 'compatibility';
   const [wide, setWide] = useState(() => !!window.matchMedia?.('(min-width: 1100px)').matches);
   const { title, description, Demo, Guide } = feature;
   const support = checkSupport(feature.example);
+  const info = requirementsFor(feature.example);
 
   useEffect(() => {
     const query = window.matchMedia?.('(min-width: 1100px)');
@@ -33,12 +41,21 @@ export default function FeatureLayout({ feature }: { feature: Feature }) {
       </Link>
       <h1>{title}</h1>
       <p>{description}</p>
-      <Compatibility support={support} />
+      <div className="feature-support">
+        <Compatibility support={support} />
+        {(!support.reason || info.installation === 'required' || info.experimental) && (
+          <small>{usageLabel(feature.example)}</small>
+        )}
+      </div>
       <div className="views" role="group" aria-label="Example view">
         <button aria-pressed={view === 'demo'} aria-controls="demo" onClick={() => setView('demo')}>
           <Play /> Try it
         </button>
-        <button aria-pressed={view === 'code'} aria-controls="source" onClick={() => setView('code')}>
+        <button
+          aria-pressed={view === 'code'}
+          aria-controls="source"
+          onClick={() => setView('code')}
+        >
           <CodeXml /> View code
         </button>
         <button
@@ -67,7 +84,7 @@ export default function FeatureLayout({ feature }: { feature: Feature }) {
           </h2>
           <Suspense fallback={<p role="status">Loading demo…</p>}>
             <DemoVisible.Provider value={wide || view === 'demo'}>
-              {support.reason ? (
+              {support.reason && !info.preview ? (
                 <Feedback>{support.reason} You can still view and copy the code.</Feedback>
               ) : (
                 <Demo />
@@ -75,6 +92,9 @@ export default function FeatureLayout({ feature }: { feature: Feature }) {
             </DemoVisible.Provider>
           </Suspense>
           {Guide && <Guide />}
+          {info.installation === 'required' && !installation.installed && (
+            <InstallSection {...installation} />
+          )}
         </section>
         <section id="source" aria-label="View code" className={view === 'code' ? '' : 'inactive'}>
           <h2>

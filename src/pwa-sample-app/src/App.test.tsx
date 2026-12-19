@@ -30,8 +30,9 @@ afterEach(() => {
 
 test('the catalog exposes every sample and shows the current total', () => {
   visit();
-  expect(screen.getByText(/Try 19 features on this device/)).toBeVisible();
+  expect(screen.getByText(/Try 22 features on this device/)).toBeVisible();
   expect(features.map((f) => f.path).sort()).toEqual([
+    '/app-badge',
     '/camera',
     '/clipboard',
     '/device-motion',
@@ -46,6 +47,8 @@ test('the catalog exposes every sample and shows the current total', () => {
     '/network-status',
     '/scanner',
     '/share',
+    '/share-target',
+    '/shortcuts',
     '/speech-recognition',
     '/text-to-speech',
     '/updates',
@@ -413,7 +416,8 @@ test('the compatibility report checks all samples without activating devices or 
   expect(screen.getByText('Permission unknown')).toBeVisible();
   expect(screen.getByText('Permission required')).toBeVisible();
   const count = screen.getAllByText('API detected').length;
-  expect(screen.getByText(count + ' of ' + features.length)).toBeVisible();
+  expect(screen.getAllByText('Check on device')).toHaveLength(2);
+  expect(screen.getByText(count + ' of ' + (features.length - 2))).toBeVisible();
   for (const { path, title } of features) {
     const link = screen.getByRole('link', { name: title });
     expect(link).toHaveAttribute('href', path);
@@ -438,7 +442,7 @@ test('rechecking updates the detected total and re-reads API presence on resume'
   setNavigator('vibrate', vibrate);
   fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
   expect(link).toHaveAccessibleDescription('API detected');
-  expect(screen.getByText(baseline + 1 + ' of ' + features.length)).toBeVisible();
+  expect(screen.getByText(baseline + 1 + ' of ' + (features.length - 2))).toBeVisible();
   setNavigator('vibrate', undefined);
   fireEvent(document, new Event('visibilitychange'));
   expect(link).toHaveAccessibleDescription('Unavailable');

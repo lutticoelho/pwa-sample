@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { features, groups, repository } from './features';
 import Compatibility from './ui/Compatibility';
-import { checkSupport, requirementsFor } from './compatibility';
+import { checkSupport, requirementsFor, usageLabel } from './compatibility';
 import ThemePicker from './ui/ThemePicker';
 import FeatureLayout from './ui/FeatureLayout';
 import InstallSection, { useInstallation } from './ui/InstallSection';
@@ -46,7 +46,13 @@ function Catalog({
             const { path, icon: Icon, title, example } = item;
             const support =
               report?.checks.get(example) ?? (showSupport ? checkSupport(example) : undefined);
-            const hint = report || support?.reason ? 'support-' + example : undefined;
+            const info = requirementsFor(example);
+            const label = support?.reason
+              ? support.label
+              : showSupport && (info.installation || info.experimental)
+                ? usageLabel(example)
+                : undefined;
+            const hint = report || label ? 'support-' + example : undefined;
             const content = (
               <>
                 <Icon />
@@ -56,10 +62,10 @@ function Catalog({
                     support={support}
                     id={hint}
                     revision={report.checkedAt}
-                    experimental={requirementsFor(example).experimental}
+                    experimental={info.experimental}
                   />
                 ) : (
-                  support && hint && <small id={hint}>{support.label}</small>
+                  label && <small id={hint}>{label}</small>
                 )}
                 <ChevronRight />
               </>
@@ -93,7 +99,7 @@ function Home({ installation }: { installation: ReturnType<typeof useInstallatio
         <p>
           Try {features.length} features on this device.
           <br />
-          No installation needed.
+          Most work right in your browser.
         </p>
         <Link className="link check-device" to="/compatibility">
           Check device compatibility <ArrowRight aria-hidden="true" />
@@ -108,7 +114,8 @@ function Home({ installation }: { installation: ReturnType<typeof useInstallatio
 
 function DeviceCompatibility() {
   const [report, setReport] = useState(checkDevice);
-  const results = Array.from(report.checks.values());
+  const results = Array.from(report.checks.values()).filter((item) => !item.manual);
+  const manual = report.checks.size - results.length;
   const detected = results.filter((item) => !item.reason).length;
   useEffect(() => {
     function refresh() {
@@ -131,14 +138,15 @@ function DeviceCompatibility() {
           </strong>{' '}
           API checks passed
           <div className="report-meter" aria-hidden="true">
-            {Array.from(report.checks.keys()).map((key) => (
-              <span key={key} className={report.checks.get(key)?.reason ? '' : 'detected'} />
+            {results.map((item, index) => (
+              <span key={index} className={item.reason ? '' : 'detected'} />
             ))}
           </div>
           <span className="sr-only">Checked at {report.checkedAt.toLocaleTimeString()}</span>
         </div>
         <p>
-          This check doesn’t request permissions. Open a sample to test whether it works on your device.
+          These checks don’t request permissions. {manual} more features need a manual check after
+          installation.
         </p>
         <div className="refresh-report">
           <button onClick={() => setReport(checkDevice())}>
@@ -210,7 +218,7 @@ export default function App() {
               <Route key={feature.path} exact path={feature.path}>
                 <div className="detail">
                   <Catalog />
-                  <FeatureLayout key={feature.path} feature={feature} />
+                  <FeatureLayout key={feature.path} feature={feature} installation={installation} />
                 </div>
               </Route>
             ))}

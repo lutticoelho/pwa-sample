@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import manifest from './public/manifest.json' with { type: 'json' };
 import pkg from './package.json' with { type: 'json' };
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -26,7 +27,13 @@ export default defineConfig(() => {
   });
   return {
     envPrefix: 'REACT_APP_',
-    define: { __RELEASE__: release },
+    define: {
+      __RELEASE__: release,
+      __APP_MANIFEST__: JSON.stringify({
+        shortcuts: manifest.shortcuts,
+        share_target: manifest.share_target,
+      }),
+    },
     resolve: {
       alias: { components: fileURLToPath(new URL('./src/components', import.meta.url)) },
     },

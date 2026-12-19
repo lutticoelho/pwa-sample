@@ -1,5 +1,8 @@
 import { lazy, ComponentType } from 'react';
 import {
+  ListTree,
+  Inbox,
+  Bell,
   ScanBarcode,
   Activity,
   AudioLines,
@@ -23,6 +26,7 @@ import {
 } from 'lucide-react';
 
 import type { Example } from './compatibility';
+import { manifest } from './manifest';
 import SensorGuide from './ui/SensorGuide';
 
 export const repository = 'https://github.com/lutticoelho/pwa-sample';
@@ -55,9 +59,12 @@ function feature(
     Guide,
     Demo: lazy(demos[file]),
     code: source.replace(/^export /gm, '').trim() + '\n\n' + usage,
+    manifest: example === 'shortcuts' ? { shortcuts: manifest.shortcuts }
+      : example === 'shareTarget' ? { share_target: manifest.share_target } : undefined,
     javascript: repository + '/blob/master/src/pwa-sample-app/src/examples/' + example + '.js',
     github: repository + '/blob/master/src/pwa-sample-app/src/' + file.slice(2),
-    docs: 'https://developer.mozilla.org/en-US/docs/Web/API/' + api,
+    docs: 'https://developer.mozilla.org/en-US/docs/Web/' +
+      (api.startsWith('Progressive_web_apps/') ? api : 'API/' + api),
   };
 }
 
@@ -347,6 +354,54 @@ setTimeout(stop, 30000);
 // Host a plain text file containing "ok" outside your offline cache.
 checkSite('/network-check.txt').then(console.log).catch(console.error);`,
         'Navigator/onLine'
+      ),
+    ],
+  },
+  {
+    title: 'Installed app',
+    items: [
+      feature(
+        '/shortcuts',
+        'App shortcuts',
+        ListTree,
+        'Jump straight to a feature from the app icon.',
+        'AppShortcuts/app-shortcuts',
+        'shortcuts',
+        `fetch('/manifest.json')
+  .then(response => response.json())
+  .then(manifest => console.table(shortcutLinks(manifest)))
+  .catch(console.error);`,
+        'Progressive_web_apps/Manifest/Reference/shortcuts'
+      ),
+      feature(
+        '/share-target',
+        'Share target',
+        Inbox,
+        'Receive a link or text shared from another app.',
+        'ShareTarget/share-target',
+        'shareTarget',
+        `// Run on the action page before analytics. Use public test data.
+const content = readShare(location.search);
+if (content) {
+  history.replaceState(history.state, '', location.pathname);
+  const output = document.createElement('pre');
+  output.textContent = JSON.stringify(content, null, 2);
+  document.body.append(output);
+}`,
+        'Progressive_web_apps/Manifest/Reference/share_target'
+      ),
+      feature(
+        '/app-badge',
+        'App badge',
+        Bell,
+        'Set a counter on the installed app icon and clear it again.',
+        'AppBadge/app-badge',
+        'badge',
+        `if (navigator.setAppBadge && navigator.clearAppBadge) {
+  updateBadge(3).catch(console.error);
+  // Call updateBadge(0) to clear it.
+}`,
+        'Badging_API'
       ),
     ],
   },

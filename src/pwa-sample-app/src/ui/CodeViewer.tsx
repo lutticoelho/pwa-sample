@@ -7,29 +7,67 @@ import type { Feature } from '../features';
 hljs.registerLanguage('javascript', javascript);
 
 export default function CodeViewer({ feature }: { feature: Feature }) {
+  const manifest = feature.manifest && JSON.stringify(feature.manifest, null, 2);
+  const [copied, setCopied] = useState('');
   const [message, setMessage] = useState('');
   const timer = useRef<number>();
+  const config = useRef<HTMLElement>(null);
   const block = useRef<HTMLElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  async function copy() {
+  async function copy(text: string, kind: string) {
     window.clearTimeout(timer.current);
+    setCopied(kind);
     try {
-      await navigator.clipboard.writeText(feature.code);
+      await navigator.clipboard.writeText(text);
       setMessage('Copied');
       timer.current = window.setTimeout(() => setMessage(''), 2400);
     } catch {
-      if (block.current) window.getSelection()?.selectAllChildren(block.current);
+      const target = kind === 'manifest' ? config.current : block.current;
+      if (target) window.getSelection()?.selectAllChildren(target);
       setMessage('Code selected. Use your device’s Copy command.');
     }
   }
 
   return (
     <>
+      {manifest && (
+        <>
+          <div className="line">
+            <strong>manifest.json</strong>
+            <button className="link" onClick={() => copy(manifest, 'manifest')}>
+              {copied === 'manifest' && message === 'Copied' ? (
+                <>
+                  <Check /> Copied
+                </>
+              ) : (
+                <>
+                  <Copy /> Copy JSON
+                </>
+              )}
+            </button>
+          </div>
+          <p className="hint">
+            Merge this field into your web app manifest and install the app over HTTPS. The OS
+            controls the menu.
+          </p>
+          <pre tabIndex={0} aria-label="Manifest example">
+            <code ref={config}>{manifest}</code>
+          </pre>
+        </>
+      )}
       <div className="line">
         <strong>JavaScript</strong>
-        <button className="link" onClick={copy}>
-          {message === 'Copied' ? <Check /> : <Copy />} {message === 'Copied' ? message : 'Copy code'}
+        <button className="link" onClick={() => copy(feature.code, 'js')}>
+          {copied === 'js' && message === 'Copied' ? (
+            <>
+              <Check /> Copied
+            </>
+          ) : (
+            <>
+              <Copy /> Copy code
+            </>
+          )}
         </button>
       </div>
       <div role="status" className={message === 'Copied' ? 'sr-only' : 'hint'}>
@@ -37,8 +75,8 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
       </div>
       {feature.example === 'scanner' && (
         <p className="hint">
-          This example needs BarcodeDetector. The demo also uses a local ZXing reader
-          when the browser cannot read a code.
+          This example needs BarcodeDetector. The demo also uses a local ZXing reader when the
+          browser cannot read a code.
         </p>
       )}
       <pre tabIndex={0} aria-label="JavaScript example">
@@ -49,7 +87,13 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
           }}
         />
       </pre>
-      <p className="hint">Run this JavaScript from a button click on an HTTPS page or localhost.</p>
+      <p className="hint">
+        {feature.example === 'shareTarget'
+          ? 'Read the fields as the action page loads. The initial URL may appear in logs.'
+          : feature.example === 'shortcuts'
+            ? 'This JavaScript lists the destinations for inspection. Only the manifest is needed to register shortcuts.'
+            : 'Run this JavaScript from a button click on an HTTPS page or localhost.'}
+      </p>
       <div className="links">
         <a href={feature.javascript} target="_blank" rel="noreferrer">
           JavaScript source on GitHub <ArrowUpRight />

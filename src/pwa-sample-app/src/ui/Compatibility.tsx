@@ -4,6 +4,7 @@ import {
   FlaskConical,
   CircleCheck,
   CircleMinus,
+  Smartphone,
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
@@ -61,7 +62,7 @@ export default function Compatibility({
     };
   }, [name, revision]);
 
-  const Icon = support.reason ? CircleMinus : CircleCheck;
+  const Icon = support.manual ? Smartphone : support.reason ? CircleMinus : CircleCheck;
   const access = name && states[permission];
   return (
     <span
@@ -71,7 +72,7 @@ export default function Compatibility({
       aria-label={id ? undefined : 'Compatibility'}
       aria-atomic="true"
     >
-      <span className={support.reason ? 'limited' : 'detected'}>
+      <span className={support.manual ? undefined : support.reason ? 'limited' : 'detected'}>
         <Icon aria-hidden="true" />
         {support.label}
       </span>
@@ -105,6 +106,12 @@ export function CompatibilityDetails({ example }: { example: Example }) {
       <ul>
         {info.secure && <li>Requires HTTPS or localhost.</li>}
         {info.experimental && <li>Experimental browser feature.</li>}
+        {info.installation === 'recommended' && (
+          <li>
+            This works in a browser tab. Installing adds an icon for reopening the demo offline.
+            Save your test data in the same app or browser profile you plan to reopen.
+          </li>
+        )}
         <li>{info.note}</li>
       </ul>
       <Link className="link" to="/compatibility">
