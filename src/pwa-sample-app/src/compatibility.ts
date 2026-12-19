@@ -143,6 +143,33 @@ const capabilities = {
     secure: true,
     missing: 'This browser cannot keep the screen awake. Try a browser with Screen Wake Lock support.',
   },
+  files: {
+    api: 'File API + Blob',
+    requirements: 'Choose a UTF-8 text file up to 1 MiB. You can also type your own text.',
+    note: 'The demo uses the system picker when available or a file input. It reads only the selected file and downloads a separate copy.',
+    available: () =>
+      typeof window.File === 'function' &&
+      typeof window.Blob?.prototype?.text === 'function' &&
+      typeof URL.createObjectURL === 'function' &&
+      typeof URL.revokeObjectURL === 'function',
+    missing: 'This browser needs local file reading and Blob URL support.',
+  },
+  indexeddb: {
+    api: 'IndexedDB',
+    requirements: 'Allow site data and leave enough storage space for your records.',
+    note: 'Records belong to this browser profile and site. Clearing site data removes them. Private browsing may limit storage or discard it when the session ends.',
+    available: () => typeof window.indexedDB?.open === 'function',
+    missing: 'IndexedDB is unavailable here. Check site data permissions or try a regular browsing window.',
+  },
+  network: {
+    api: 'Navigator.onLine + fetch',
+    requirements: 'This page tracks online and offline events. Select Test connection to request a small file from this site.',
+    note: 'A device can be connected to Wi-Fi without reaching this site. A successful check only confirms that this site responded at that moment.',
+    available: () =>
+      typeof navigator.onLine === 'boolean' && typeof window.fetch === 'function' &&
+      typeof window.AbortController === 'function',
+    missing: 'This browser needs network status events, fetch and AbortController to run the test.',
+  },
   storage: {
     api: 'Window.localStorage',
     requirements: 'Site data must be allowed and there must be space for the new value.',

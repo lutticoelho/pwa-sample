@@ -12,3 +12,6 @@
 
 /update-lab/*
   Cache-Control: no-cache
+
+/network-check.txt
+  Cache-Control: no-store

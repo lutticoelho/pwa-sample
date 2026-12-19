@@ -2,6 +2,9 @@ import { lazy, ComponentType } from 'react';
 import {
   Activity,
   AudioLines,
+  FileText,
+  Rows3,
+  Wifi,
   Rotate3D,
   Clipboard,
   Maximize,
@@ -259,8 +262,38 @@ if (preview) toggleFullscreen(preview).catch(console.error);`,
     ],
   },
   {
-    title: 'Storage',
+    title: 'Files & storage',
     items: [
+      feature(
+        '/file-access',
+        'File access',
+        FileText,
+        'Open a local text file, edit it and download a copy.',
+        'FileAccess/file-access',
+        'files',
+        `chooseTextFile().then(async file => {
+  if (!file) return;
+  const text = await readTextFile(file);
+  console.log(file.name, text.length);
+  // From a separate button, call downloadCopy(text).
+}).catch(console.error);`,
+        'File_API/Using_files_from_web_applications'
+      ),
+      feature(
+        '/indexeddb',
+        'IndexedDB',
+        Rows3,
+        'Store structured records in your browser and read them offline.',
+        'IndexedDB/indexeddb',
+        'indexeddb',
+        `// Use a separate database for this example.
+records('example-db', { key: 'greeting', value: 'Hello!' })
+  .then(rows => console.table(rows))
+  .catch(console.error);
+// Read with records('example-db').
+// Delete with records('example-db', { remove: 'greeting' }).`,
+        'IndexedDB_API'
+      ),
       feature(
         '/localstorage',
         'Local storage',
@@ -270,6 +303,25 @@ if (preview) toggleFullscreen(preview).catch(console.error);`,
         'storage',
         "saveItems('sample', ['Hello']);\nconsole.log(loadItems('sample'));",
         'Window/localStorage'
+      ),
+    ],
+  },
+  {
+    title: 'Connectivity',
+    items: [
+      feature(
+        '/network-status',
+        'Network status',
+        Wifi,
+        'Compare your browser’s network status with a live request to this site.',
+        'NetworkStatus/network-status',
+        'network',
+        `const stop = watchNetwork(online => console.log({ online }));
+setTimeout(stop, 30000);
+
+// Host a plain text file containing "ok" outside your offline cache.
+checkSite('/network-check.txt').then(console.log).catch(console.error);`,
+        'Navigator/onLine'
       ),
     ],
   },
