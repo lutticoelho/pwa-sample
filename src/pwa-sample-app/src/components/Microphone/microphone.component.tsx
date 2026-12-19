@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
-import { openMicrophone } from '../../examples/microphone';
-import { Feedback, problem, Unavailable } from '../../ui/Feedback';
+import { openMicrophone, recordClip } from '../../examples/microphone';
+import { Feedback, problem } from '../../ui/Feedback';
 import { useMedia } from '../../ui/useMedia';
 
 export default function Microphone() {
@@ -10,7 +10,7 @@ export default function Microphone() {
     openMicrophone
   );
   const [recording, setRecording] = useState(false);
-  const recorder = useRef<MediaRecorder>();
+  const finish = useRef<ReturnType<typeof recordClip>>();
   const [clips, setClips] = useState<string[]>([]);
   const urls = useRef(new Set<string>());
   useEffect(
@@ -22,39 +22,27 @@ export default function Microphone() {
   useEffect(() => {
     setRecording(false);
     return () => {
-      const current = recorder.current;
-      if (current) {
-        current.ondataavailable = current.onstop = current.onerror = null;
-        if (current.state !== 'inactive') current.stop();
-        recorder.current = undefined;
-      }
+      finish.current?.(true);
+      finish.current = undefined;
     };
   }, [stream]);
-
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return <Unavailable />;
 
   function record() {
     if (!stream) return;
     try {
-      const current = new MediaRecorder(stream);
-      recorder.current = current;
-      const chunks: Blob[] = [];
-      current.ondataavailable = ({ data }) => {
-        if (data.size) chunks.push(data);
-      };
-      current.onstop = () => {
-        if (chunks.length) {
-          const url = URL.createObjectURL(new Blob(chunks, { type: chunks[0].type }));
+      finish.current = recordClip(
+        stream,
+        (clip: Blob) => {
+          const url = URL.createObjectURL(clip);
           urls.current.add(url);
           setClips((previous) => [url, ...previous]);
-        } else setError('No audio was captured. Please try again.');
-        stop();
-      };
-      current.onerror = () => {
-        stop();
-        setError('Recording failed. Check your microphone and try again.');
-      };
-      current.start();
+          stop();
+        },
+        () => {
+          stop();
+          setError('No audio was captured. Check your microphone and try again.');
+        }
+      );
       setRecording(true);
     } catch (e) {
       stop();
@@ -91,7 +79,7 @@ export default function Microphone() {
           </button>
         )}
         {recording ? (
-          <button onClick={() => recorder.current?.stop()}>
+          <button onClick={() => finish.current?.()}>
             <Square /> Stop recording
           </button>
         ) : (
@@ -105,12 +93,15 @@ export default function Microphone() {
             ? 'Recording… Stop to save the clip before switching views.'
             : stream
               ? 'Microphone on. Select Record to begin.'
-              : 'Allow microphone access when prompted. Recordings stay in this tab.'}
+              : clips.length
+                ? 'Play your recordings below. They stay in this tab.'
+                : 'Enable the microphone, then select Record. Clips stay in this tab.'}
       </Feedback>
       {clips.map((url, i) => (
         <figure key={url}>
           <audio controls src={url} aria-label={'Recording ' + (clips.length - i)} />
           <button
+            aria-label={'Delete recording ' + (clips.length - i)}
             className="link"
             onClick={() => {
               setClips((previous) => previous.filter((clip) => clip !== url));

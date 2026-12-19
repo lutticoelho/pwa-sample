@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Square, Volume2 } from 'lucide-react';
-import { readAloud } from '../../examples/speak';
-import { Feedback, Unavailable } from '../../ui/Feedback';
+import { readAloud, watchVoices } from '../../examples/speak';
+import { Feedback } from '../../ui/Feedback';
 import { useCapture } from '../../ui/useCapture';
 
 function languageName(locale: string) {
@@ -12,9 +12,9 @@ function languageName(locale: string) {
   }
 }
 
-function availableVoices() {
+function availableVoices(voices: SpeechSynthesisVoice[]) {
   const languages = new Map<string, SpeechSynthesisVoice>();
-  for (const voice of window.speechSynthesis?.getVoices?.() || []) {
+  for (const voice of voices) {
     const locale = voice.lang?.replace(/_/g, '-').toLowerCase();
     if (locale && (!languages.has(locale) || voice.default)) languages.set(locale, voice);
   }
@@ -29,7 +29,7 @@ export default function TextToSpeech() {
   const [text, setText] = useState('Hello from the web!');
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState('');
-  const [languages, setLanguages] = useState(availableVoices);
+  const [languages, setLanguages] = useState<ReturnType<typeof availableVoices>>([]);
   const [choice, setChoice] = useState('');
   const selected =
     languages.find((l) => l.locale === choice) ||
@@ -38,13 +38,8 @@ export default function TextToSpeech() {
     languages[0];
   const reset = useCapture();
   useEffect(() => {
-    const synth = window.speechSynthesis;
-    const refresh = () => setLanguages(availableVoices());
-    synth?.addEventListener?.('voiceschanged', refresh);
-    refresh();
-    return () => synth?.removeEventListener?.('voiceschanged', refresh);
+    return watchVoices((voices: SpeechSynthesisVoice[]) => setLanguages(availableVoices(voices)));
   }, []);
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return <Unavailable />;
 
   function play() {
     const session = reset();

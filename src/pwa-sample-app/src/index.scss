@@ -768,3 +768,54 @@ dialog.transcript {
     display: none;
   }
 }
+
+.home .catalog {
+  .feature-name {
+    flex: 1;
+  }
+  small {
+    letter-spacing: 0;
+    font-size: 0.82rem;
+    text-align: right;
+  }
+  svg:last-child {
+    margin-left: 0;
+  }
+}
+.compatibility {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  svg {
+    width: 17px;
+    height: 17px;
+  }
+  p {
+    width: 100%;
+  }
+}
+@media (max-width: 480px) {
+  .home .catalog a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 0;
+    svg {
+      grid-row: 1 / span 2;
+    }
+    svg:last-child {
+      grid-column: 3;
+    }
+    small {
+      grid-column: 2;
+      text-align: left;
+    }
+  }
+}

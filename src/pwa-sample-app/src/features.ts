@@ -11,6 +11,9 @@ import {
   LucideIcon,
 } from 'lucide-react';
 
+import type { Example } from './compatibility';
+import SensorGuide from './ui/SensorGuide';
+
 export const repository = 'https://github.com/lutticoelho/pwa-sample';
 const sources = import.meta.glob<string>('./examples/*.js', {
   eager: true,
@@ -25,9 +28,10 @@ function feature(
   icon: LucideIcon,
   description: string,
   component: string,
-  example: string,
+  example: Example,
   usage: string,
-  api: string
+  api: string,
+  Guide?: ComponentType
 ) {
   const file = './components/' + component + '.component.tsx';
   const source = sources['./examples/' + example + '.js'];
@@ -36,8 +40,11 @@ function feature(
     title,
     icon,
     description,
+    example,
+    Guide,
     Demo: lazy(demos[file]),
     code: source.replace(/^export /gm, '').trim() + '\n\n' + usage,
+    javascript: repository + '/blob/master/src/pwa-sample-app/src/examples/' + example + '.js',
     github: repository + '/blob/master/src/pwa-sample-app/src/' + file.slice(2),
     docs: 'https://developer.mozilla.org/en-US/docs/Web/API/' + api,
   };
@@ -54,9 +61,13 @@ export const groups = [
         'Hear your browser read a sentence aloud.',
         'TextToSpeech/text-to-speech',
         'speak',
-        `const voices = speechSynthesis.getVoices();
-const english = voices.find(v => v.lang === 'en-US');
-readAloud('Hello from the web!', english);`,
+        `// Read using an available voice. Use the device default if needed.
+const stopWatching = watchVoices(voices => {
+  console.log(voices.map(voice => voice.lang));
+});
+const voices = speechSynthesis.getVoices?.() || [];
+readAloud('Hello from the web!', voices.find(v => v.lang === 'en-US'));
+setTimeout(stopWatching, 5000);`,
         'SpeechSynthesis'
       ),
       feature(
@@ -67,17 +78,19 @@ readAloud('Hello from the web!', english);`,
         'Microphone/microphone',
         'microphone',
         `openMicrophone().then(stream => {
-  const recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = ({ data }) => {
-    const audio = new Audio(URL.createObjectURL(data));
-    audio.controls = true;
-    document.body.append(audio);
-  };
-  recorder.start();
-  setTimeout(() => {
-    recorder.stop();
-    stream.getTracks().forEach(t => t.stop());
-  }, 3000);
+  const close = () => stream.getTracks().forEach(track => track.stop());
+  try {
+    const stop = recordClip(stream, clip => {
+      close();
+      const audio = new Audio(URL.createObjectURL(clip));
+      audio.controls = true;
+      document.body.append(audio);
+    }, close);
+    setTimeout(stop, 3000);
+  } catch (error) {
+    close();
+    throw error;
+  }
 }).catch(console.error);`,
         'MediaRecorder'
       ),
@@ -103,17 +116,21 @@ readAloud('Hello from the web!', english);`,
         'Preview your camera and take a photo.',
         'Camera/camera',
         'camera',
-        `openCamera().then(stream => {
+        `openCamera().then(async stream => {
   const video = document.createElement('video');
-  video.playsInline = true;
-  video.muted = true;
+  video.muted = video.playsInline = true;
   video.srcObject = stream;
   document.body.append(video);
-  video.play();
-  setTimeout(() => {
-    stream.getTracks().forEach(t => t.stop());
+  try {
+    await video.play();
+    const photo = new Image();
+    photo.src = takePhoto(video);
+    photo.alt = 'Captured photo';
+    document.body.append(photo);
+  } finally {
+    stream.getTracks().forEach(track => track.stop());
     video.remove();
-  }, 5000);
+  }
 }).catch(console.error);`,
         'MediaDevices/getUserMedia'
       ),
@@ -145,7 +162,8 @@ readAloud('Hello from the web!', english);`,
         'AmbientLightSensorComponent/ambient-light-sensor',
         'light',
         'const stop = measureLight(console.log, console.warn);\nsetTimeout(stop, 10000);',
-        'AmbientLightSensor'
+        'AmbientLightSensor',
+        SensorGuide
       ),
     ],
   },

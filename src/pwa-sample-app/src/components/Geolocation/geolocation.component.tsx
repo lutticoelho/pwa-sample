@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MapPin, Square } from 'lucide-react';
 import { trackLocation } from '../../examples/location';
-import { Feedback, problem, Unavailable } from '../../ui/Feedback';
+import { Feedback, problem } from '../../ui/Feedback';
 import { useCapture } from '../../ui/useCapture';
 
 export default function Geolocation() {
@@ -10,7 +10,6 @@ export default function Geolocation() {
   const [active, setActive] = useState(false);
   const [error, setError] = useState('');
   const reset = useCapture();
-  if (!navigator.geolocation) return <Unavailable />;
 
   function start() {
     const session = reset();
@@ -117,7 +116,7 @@ export default function Geolocation() {
           ? coords
             ? 'Tracking your location.'
             : 'Waiting for your location…'
-          : 'Allow location access to start. You can stop tracking at any time.'}
+          : 'Select Get location to start. You can stop tracking at any time.'}
       </Feedback>
     </>
   );

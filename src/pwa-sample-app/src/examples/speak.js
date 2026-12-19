@@ -8,3 +8,10 @@ export function readAloud(text, voice) {
   speechSynthesis.speak(message);
   return message;
 }
+
+export function watchVoices(onChange) {
+  const refresh = () => onChange(speechSynthesis.getVoices?.() || []);
+  speechSynthesis.addEventListener?.('voiceschanged', refresh);
+  refresh();
+  return () => speechSynthesis.removeEventListener?.('voiceschanged', refresh);
+}

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera as CameraIcon, Square } from 'lucide-react';
-import { openCamera } from '../../examples/camera';
-import { Feedback, Unavailable } from '../../ui/Feedback';
+import { openCamera, takePhoto } from '../../examples/camera';
+import { Feedback } from '../../ui/Feedback';
 import { useMedia } from '../../ui/useMedia';
 
 export default function Camera() {
@@ -13,21 +13,15 @@ export default function Camera() {
     setReady(false);
     if (video.current && stream) video.current.srcObject = stream;
   }, [stream]);
-  if (!navigator.mediaDevices?.getUserMedia) return <Unavailable />;
 
   function capture() {
-    const source = video.current;
-    if (!source || !source.videoWidth) return;
-    const canvas = document.createElement('canvas');
-    canvas.width = source.videoWidth;
-    canvas.height = source.videoHeight;
-    const context = canvas.getContext('2d');
-    if (!context) {
+    if (!video.current) return;
+    try {
+      setPhoto(takePhoto(video.current));
+      setError('');
+    } catch {
       setError('Unable to capture a photo. Try again.');
-      return;
     }
-    context.drawImage(source, 0, 0);
-    setPhoto(canvas.toDataURL('image/jpeg'));
   }
 
   return (
@@ -77,6 +71,9 @@ export default function Camera() {
           </button>
         )}
       </div>
+      <span role="status" className="sr-only">
+        {photo && 'Photo captured. Preview below.'}
+      </span>
       {photo && (
         <figure>
           <img alt="Captured photo" src={photo} />
@@ -90,7 +87,7 @@ export default function Camera() {
           ? 'Waiting for camera access…'
           : stream
             ? 'Camera on. The photo stays in this tab.'
-            : 'Allow camera access when prompted. Photos stay in this tab.'}
+            : 'Enable the camera to preview it. Photos stay in this tab.'}
       </Feedback>
     </>
   );

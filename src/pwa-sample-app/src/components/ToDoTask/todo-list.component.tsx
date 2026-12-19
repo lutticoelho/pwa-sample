@@ -31,13 +31,16 @@ export default function Storage() {
   const [items, setItems] = useState(read);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   function update(list: Item[]) {
     try {
       saveItems(key, list);
       setItems(list);
+      setNotice(list.length ? 'Saved locally. Items in your list: ' + list.length : 'List cleared.');
       setValue('');
       setError('');
     } catch (e) {
+      setNotice('');
       setError(problem(e));
     }
   }
@@ -73,6 +76,9 @@ export default function Storage() {
           </button>
         </div>
       </form>
+      <span className="sr-only" role="status">
+        {notice}
+      </span>
       {items.length > 0 && (
         <ul>
           {items.map((item, index) => (
