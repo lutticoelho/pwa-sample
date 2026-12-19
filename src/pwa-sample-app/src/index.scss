@@ -1252,3 +1252,59 @@ button.requirements-toggle {
   font: 0.85rem/1.5 'DM Sans', sans-serif;
   color: var(--muted);
 }
+
+.scanner {
+  [hidden] {
+    display: none;
+  }
+  video {
+    background: #161616;
+  }
+  .actions button {
+    padding-inline: 12px;
+  }
+  summary {
+    margin-top: 6px;
+  }
+}
+
+.scan-samples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  button {
+    flex-direction: column;
+    padding: 8px;
+    font-size: 0.95rem;
+  }
+  img {
+    height: 95px;
+    background: white;
+    border-radius: 3px;
+    image-rendering: pixelated;
+  }
+}
+
+.scan-result {
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--soft);
+  border-left: 3px solid var(--accent);
+  small {
+    display: block;
+  }
+  p {
+    font: 1.1rem/1.45 'DM Mono', monospace;
+    white-space: pre-wrap;
+    max-height: 30vh;
+    overflow: auto;
+    user-select: all;
+    overflow-wrap: anywhere;
+    margin: 14px 0 18px;
+  }
+  [role='status']:not(:empty) {
+    display: block;
+    margin-top: 10px;
+  }
+}

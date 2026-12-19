@@ -59,7 +59,7 @@ export default defineConfig(() => {
             /^\/network-check\.txt$/,
           ],
           globIgnores: ['network-check.txt', 'version.json', 'update-lab/**'],
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}', 'manifest.json'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,wasm}', 'manifest.json'],
         },
       }),
     ],

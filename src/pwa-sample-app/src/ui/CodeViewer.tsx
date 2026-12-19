@@ -35,6 +35,12 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
       <div role="status" className={message === 'Copied' ? 'sr-only' : 'hint'}>
         {message}
       </div>
+      {feature.example === 'scanner' && (
+        <p className="hint">
+          This example needs BarcodeDetector. The demo also uses a local ZXing reader
+          when the browser cannot read a code.
+        </p>
+      )}
       <pre tabIndex={0} aria-label="JavaScript example">
         <code
           ref={block}
@@ -51,6 +57,11 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
         <a href={feature.github} target="_blank" rel="noreferrer">
           Full React component on GitHub <ArrowUpRight />
         </a>
+        {feature.example === 'scanner' && (
+          <a href={new URL('zxing.ts', feature.github).href} target="_blank" rel="noreferrer">
+            ZXing reader on GitHub <ArrowUpRight />
+          </a>
+        )}
         <a href={feature.docs} target="_blank" rel="noreferrer">
           API reference on MDN <ArrowUpRight />
         </a>

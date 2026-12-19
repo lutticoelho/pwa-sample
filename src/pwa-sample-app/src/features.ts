@@ -1,5 +1,6 @@
 import { lazy, ComponentType } from 'react';
 import {
+  ScanBarcode,
   Activity,
   AudioLines,
   FileText,
@@ -143,6 +144,30 @@ setTimeout(stopWatching, 5000);`,
   }
 }).catch(console.error);`,
         'MediaDevices/getUserMedia'
+      ),
+      feature(
+        '/scanner',
+        'QR & barcode scanner',
+        ScanBarcode,
+        'Read a QR code or barcode with your camera or from an image.',
+        'Scanner/scanner',
+        'scanner',
+        `// Native example. The full demo also passes a local ZXing reader.
+const input = document.createElement('input');
+input.type = 'file';
+input.accept = 'image/png,image/jpeg,image/webp';
+input.onchange = async () => {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    const scan = await createScanner();
+    console.log(await scan(file));
+  } catch (error) {
+    console.error(error);
+  }
+};
+input.click();`,
+        'Barcode_Detection_API'
       ),
       feature(
         '/geolocation',
