@@ -2,13 +2,17 @@ import { DemoVisible } from './useCapture';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, CodeXml, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { checkSupport } from '../compatibility';
+import Compatibility from './Compatibility';
+import { Feedback } from './Feedback';
 import type { Feature } from '../features';
 
 const CodeViewer = lazy(() => import('./CodeViewer'));
 
 export default function FeatureLayout({ feature }: { feature: Feature }) {
   const [showCode, setShowCode] = useState(false);
-  const { title, description, Demo } = feature;
+  const { title, description, Demo, Guide } = feature;
+  const support = checkSupport(feature.example);
 
   useEffect(() => {
     const query = window.matchMedia?.('(min-width: 1100px)');
@@ -26,6 +30,7 @@ export default function FeatureLayout({ feature }: { feature: Feature }) {
       </Link>
       <h1>{title}</h1>
       <p>{description}</p>
+      <Compatibility support={support} />
       <div className="views" role="group" aria-label="Example view">
         <button aria-pressed={!showCode} aria-controls="demo" onClick={() => setShowCode(false)}>
           <Play /> Try it
@@ -41,9 +46,14 @@ export default function FeatureLayout({ feature }: { feature: Feature }) {
           </h2>
           <Suspense fallback={<p role="status">Loading demo…</p>}>
             <DemoVisible.Provider value={!showCode}>
-              <Demo />
+              {support.reason ? (
+                <Feedback>{support.reason} You can still view and copy the code.</Feedback>
+              ) : (
+                <Demo />
+              )}
             </DemoVisible.Provider>
           </Suspense>
+          {Guide && <Guide />}
         </section>
         <section id="source" aria-label="View code" className={showCode ? '' : 'inactive'}>
           <h2>

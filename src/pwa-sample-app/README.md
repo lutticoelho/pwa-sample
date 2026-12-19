@@ -51,3 +51,20 @@ For manual checks, switch themes, reload, and switch the system theme while Devi
 mode is selected. On a phone, open each example without granting permission, switch
 to View code, and copy the JavaScript. Verify that the browser only requests a device
 after explicit activation. Leave a running demo and check that capture ends.
+
+## Checking compatibility
+
+Each example ID in `src/features.ts` selects both the JavaScript helper and a passive
+check in `src/compatibility.ts`. The catalog flags missing APIs and insecure contexts.
+Every example stays accessible so visitors can still read and copy the source.
+
+The demo page reports API presence separately from permission. Camera, microphone and
+location listen for permission changes when the browser accepts the corresponding
+query. A missing or rejected query leaves permission unknown. Only starting the demo
+can confirm working hardware or a successful operation. Keep checks free of prompts,
+device access and writes to browser storage.
+
+For a mobile smoke test, open each route at 320px and switch between Try it and View
+code. Check the same routes offline once caching has finished. Revoke a site permission
+in browser settings, return to the demo, grant access again and verify recovery.
+On unsupported devices check that the example and any setup instructions remain readable.

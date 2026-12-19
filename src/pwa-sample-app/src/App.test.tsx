@@ -25,6 +25,7 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
   Reflect.deleteProperty(navigator, 'mediaDevices');
   Reflect.deleteProperty(navigator, 'clipboard');
+  for (const key of ['permissions', 'geolocation', 'vibrate']) Reflect.deleteProperty(navigator, key);
 });
 
 test('the catalog exposes all eight original URLs', () => {
@@ -78,6 +79,11 @@ test.each(features)(
     fireEvent.click(await screen.findByRole('button', { name: 'Copy code' }));
     expect(writeText).toHaveBeenCalledWith(feature.code);
     expect(feature.code).not.toContain('export ');
+    expect(feature.code).not.toMatch(/^import /m);
+    expect(screen.getByRole('link', { name: /JavaScript source/ })).toHaveAttribute(
+      'href',
+      feature.javascript
+    );
     expect(await screen.findByText('Copied', { selector: 'button' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Full React/ })).toHaveAttribute('href', feature.github);
   }
@@ -243,8 +249,133 @@ test('mobile recognition highlights the result and keeps the transcript inline',
     fireEvent.click(await screen.findByRole('button', { name: 'Start listening' }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop listening' }));
     expect(show).toHaveBeenCalledOnce();
-    expect(screen.getByRole('status', { name: 'Transcript' })).toHaveTextContent('Testing the microphone');
+    expect(screen.getByRole('status', { name: 'Transcript' })).toHaveTextContent(
+      'Testing the microphone'
+    );
   } finally {
     Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
   }
+});
+
+function setNavigator(name: string, value: unknown) {
+  Object.defineProperty(navigator, name, { configurable: true, value });
+}
+
+test('the catalog labels unavailable APIs without activating devices or hiding links', () => {
+  const getUserMedia = vi.fn();
+  const query = vi.fn();
+  setNavigator('mediaDevices', { getUserMedia });
+  setNavigator('permissions', { query });
+  vi.stubGlobal('MediaRecorder', undefined);
+  visit();
+  expect(screen.getByRole('link', { name: 'Camera' })).not.toHaveAccessibleDescription();
+  expect(screen.getByRole('link', { name: 'Microphone' })).toHaveAccessibleDescription('Unavailable');
+  expect(query).not.toHaveBeenCalled();
+  expect(getUserMedia).not.toHaveBeenCalled();
+});
+
+test('an insecure context explains how to turn on camera support and still shows code', async () => {
+  vi.stubGlobal('isSecureContext', false);
+  const getUserMedia = vi.fn();
+  setNavigator('mediaDevices', { getUserMedia });
+  visit('/camera');
+  expect(screen.getByText('HTTPS required')).toBeVisible();
+  expect(screen.getByText(/over HTTPS or on localhost/)).toBeVisible();
+  expect(screen.queryByText('Enable camera')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'View code' }));
+  expect(await screen.findByText('Copy code')).toBeEnabled();
+  expect(getUserMedia).not.toHaveBeenCalled();
+});
+
+test('camera access follows permission changes and unsubscribes on navigation', async () => {
+  const permission = Object.assign(new EventTarget(), { state: 'prompt' });
+  const remove = vi.spyOn(permission, 'removeEventListener');
+  const query = vi.fn().mockResolvedValue(permission);
+  const getUserMedia = vi.fn();
+  setNavigator('permissions', { query });
+  setNavigator('mediaDevices', { getUserMedia });
+  visit('/camera');
+  expect(await screen.findByText('Permission required')).toBeVisible();
+  expect(query).toHaveBeenCalledWith({ name: 'camera' });
+  act(() => {
+    permission.state = 'denied';
+    permission.dispatchEvent(new Event('change'));
+  });
+  expect(screen.getByText('Permission blocked')).toBeVisible();
+  expect(screen.getByText(/browser settings/)).toBeVisible();
+  act(() => {
+    permission.state = 'granted';
+    permission.dispatchEvent(new Event('change'));
+  });
+  expect(screen.getByText('Permission granted')).toBeVisible();
+  expect(getUserMedia).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('All features'));
+  expect(remove).toHaveBeenCalledWith('change', expect.any(Function));
+});
+
+test('a rejected permission descriptor still allows a location request and cleanup', async () => {
+  const query = vi.fn().mockRejectedValue(new TypeError('Unsupported descriptor'));
+  const watchPosition = vi.fn().mockReturnValue(11);
+  const clearWatch = vi.fn();
+  setNavigator('permissions', { query });
+  setNavigator('geolocation', { watchPosition, clearWatch });
+  visit('/geolocation');
+  const start = await screen.findByText('Get location');
+  expect(query).toHaveBeenCalledWith({ name: 'geolocation' });
+  expect(screen.getByText('API detected')).toBeVisible();
+  expect(watchPosition).not.toHaveBeenCalled();
+  fireEvent.click(start);
+  expect(watchPosition).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'View code' }));
+  expect(clearWatch).toHaveBeenCalledWith(11);
+});
+
+test('a blocked storage getter never takes down the catalog or the example', async () => {
+  vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+    throw new DOMException('Blocked', 'SecurityError');
+  });
+  visit();
+  const link = screen.getByRole('link', { name: 'Local storage' });
+  expect(link).toHaveAccessibleDescription('Unavailable');
+  fireEvent.click(link);
+  expect(screen.getByText(/Allow site data/)).toBeVisible();
+  expect(await screen.findByText('Copy code')).toBeEnabled();
+});
+
+test('a prefixed speech API is available without opening the microphone', async () => {
+  const recognition = vi.fn();
+  vi.stubGlobal('webkitSpeechRecognition', recognition);
+  visit('/speech-recognition');
+  expect(await screen.findByText('Start listening')).toBeEnabled();
+  expect(recognition).not.toHaveBeenCalled();
+});
+
+test('vibration fires only on explicit activation and reports a declined request', async () => {
+  const vibrate = vi.fn().mockReturnValue(false);
+  setNavigator('vibrate', vibrate);
+  visit('/vibrate');
+  const start = await screen.findByText('Vibrate device');
+  expect(vibrate).not.toHaveBeenCalled();
+  fireEvent.click(start);
+  expect(vibrate).toHaveBeenCalledWith([100, 80, 100, 80, 300]);
+  expect(screen.getByText(/declined the vibration/)).toBeVisible();
+});
+
+test('light readings stop when leaving the sample', async () => {
+  const start = vi.fn();
+  const stop = vi.fn();
+  vi.stubGlobal(
+    'AmbientLightSensor',
+    class {
+      start = start;
+      stop = stop;
+    }
+  );
+  visit('/lights');
+  const button = await screen.findByText('Start sensor');
+  expect(start).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  expect(start).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByText('All features'));
+  expect(stop).toHaveBeenCalledOnce();
 });

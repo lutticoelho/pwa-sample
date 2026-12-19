@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
 import { listen } from '../../examples/speech';
-import { Feedback, problem, Unavailable } from '../../ui/Feedback';
+import { Feedback, problem } from '../../ui/Feedback';
 import { useCapture } from '../../ui/useCapture';
 
 export default function SpeechRecognition() {
@@ -17,8 +17,6 @@ export default function SpeechRecognition() {
       dialog.current?.showModal?.();
     }
   }, [text]);
-
-  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) return <Unavailable />;
 
   function start() {
     const session = reset();

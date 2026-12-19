@@ -34,11 +34,3 @@ export function Feedback({ error, children }: { error?: string; children?: React
     </div>
   );
 }
-
-export function Unavailable() {
-  return (
-    <Feedback>
-      This browser doesn’t support this feature here. You can still read and copy the code.
-    </Feedback>
-  );
-}

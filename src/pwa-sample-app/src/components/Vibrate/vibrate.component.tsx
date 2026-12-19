@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { Vibrate } from 'lucide-react';
 import { vibrate } from '../../examples/vibrate';
-import { Feedback, problem, Unavailable } from '../../ui/Feedback';
+import { Feedback, problem } from '../../ui/Feedback';
 
 export default function Vibration() {
   const [result, setResult] = useState('');
-  if (!navigator.vibrate) return <Unavailable />;
   return (
     <>
       <button

@@ -2,24 +2,30 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Redirect, Route, Switch, useLocation } from 'react-router-dom';
 import { ArrowUpRight, ChevronRight, CodeXml, Github, WifiOff } from 'lucide-react';
 import { features, groups, repository } from './features';
+import { checkSupport } from './compatibility';
 import ThemePicker from './ui/ThemePicker';
 import FeatureLayout from './ui/FeatureLayout';
 import InstallSection, { useInstallation } from './ui/InstallSection';
 import Diagram from './ui/Diagram';
 
-function Catalog() {
+function Catalog({ showSupport = false }: { showSupport?: boolean }) {
   return (
     <nav className="catalog" aria-label="Features">
       {groups.map((group) => (
         <section key={group.title}>
           <h2>{group.title}</h2>
-          {group.items.map(({ path, icon: Icon, title }) => (
-            <NavLink exact key={path} to={path}>
-              <Icon />
-              {title}
-              <ChevronRight />
-            </NavLink>
-          ))}
+          {group.items.map(({ path, icon: Icon, title, example }) => {
+            const support = showSupport && checkSupport(example);
+            const hint = support && support.reason ? 'support-' + example : undefined;
+            return (
+              <NavLink exact key={path} to={path} aria-label={title} aria-describedby={hint}>
+                <Icon />
+                <span className="feature-name">{title}</span>
+                {support && hint && <small id={hint}>{support.label}</small>}
+                <ChevronRight />
+              </NavLink>
+            );
+          })}
         </section>
       ))}
     </nav>
@@ -42,7 +48,7 @@ function Home({ installation }: { installation: ReturnType<typeof useInstallatio
         </p>
         <Diagram />
       </div>
-      <Catalog />
+      <Catalog showSupport />
       <InstallSection {...installation} />
     </div>
   );

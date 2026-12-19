@@ -45,6 +45,9 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
       </pre>
       <p className="hint">Run this JavaScript from a button click on an HTTPS page or localhost.</p>
       <div className="links">
+        <a href={feature.javascript} target="_blank" rel="noreferrer">
+          JavaScript source on GitHub <ArrowUpRight />
+        </a>
         <a href={feature.github} target="_blank" rel="noreferrer">
           Full React component on GitHub <ArrowUpRight />
         </a>

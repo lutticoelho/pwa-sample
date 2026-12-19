@@ -1,6 +1,6 @@
 export function listen(onText, onError, onEnd) {
-  const Recognition = window.SpeechRecognition
-    || window.webkitSpeechRecognition;
+  const Recognition = typeof window.SpeechRecognition === "function"
+    ? window.SpeechRecognition : window.webkitSpeechRecognition;
   const recognition = new Recognition();
   recognition.lang = 'en-US';
   recognition.onresult = event => {
