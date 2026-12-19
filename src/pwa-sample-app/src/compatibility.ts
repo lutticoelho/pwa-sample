@@ -44,6 +44,22 @@ const capabilities = {
     missing:
       'Location services are unavailable here. Check your device settings or try another browser.',
   },
+  orientation: {
+    api: 'DeviceOrientationEvent',
+    requirements: 'Use a phone or tablet with orientation sensors. Select Start to allow access if asked.',
+    note: 'The angles use the device’s own axes. Alpha can be relative to a starting position, so it may not indicate north.',
+    available: () => typeof window.DeviceOrientationEvent === 'function',
+    secure: true,
+    missing: 'Orientation events are unavailable here. Try a phone or tablet with motion sensors.',
+  },
+  motion: {
+    api: 'DeviceMotionEvent',
+    requirements: 'Use a phone or tablet with an accelerometer or gyroscope. Select Start to allow access if asked.',
+    note: 'Some devices only report acceleration including gravity, even when resting. Others may omit rotation speed.',
+    available: () => typeof window.DeviceMotionEvent === 'function',
+    secure: true,
+    missing: 'Motion events are unavailable here. Try a phone or tablet with motion sensors.',
+  },
   light: {
     api: 'AmbientLightSensor',
     requirements:

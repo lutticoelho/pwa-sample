@@ -1,6 +1,8 @@
 import { lazy, ComponentType } from 'react';
 import {
+  Activity,
   AudioLines,
+  Rotate3D,
   Clipboard,
   Maximize,
   Share2,
@@ -148,6 +150,30 @@ setTimeout(stopWatching, 5000);`,
         'location',
         'const stop = trackLocation(console.log, console.warn);\nsetTimeout(stop, 20000);',
         'Geolocation'
+      ),
+      feature(
+        '/device-orientation',
+        'Device orientation',
+        Rotate3D,
+        'Tilt and turn your phone to see its angles in degrees.',
+        'DeviceOrientation/device-orientation',
+        'orientation',
+        `watchOrientation(({ alpha, beta, gamma }) => {
+  console.log(alpha, beta, gamma);
+}).then(stop => setTimeout(stop, 15000)).catch(console.error);`,
+        'DeviceOrientationEvent'
+      ),
+      feature(
+        '/device-motion',
+        'Device motion',
+        Activity,
+        'Move your phone gently to measure acceleration and rotation speed.',
+        'DeviceMotion/device-motion',
+        'motion',
+        `watchMotion(({ acceleration, withGravity, rotation }) => {
+  console.log(acceleration, withGravity, rotation);
+}).then(stop => setTimeout(stop, 15000)).catch(console.error);`,
+        'DeviceMotionEvent'
       ),
       feature(
         '/vibrate',

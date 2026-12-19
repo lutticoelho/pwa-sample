@@ -65,6 +65,25 @@ Open `/compatibility` to check API availability without activating any demo.
 The clipboard check tests for write support. Read access can be restricted independently.
 The demo pages and source code work offline once cached. Sharing destinations can require a network connection.
 
+## Device sensors
+
+Open `/device-orientation` or `/device-motion` on a phone over HTTPS. Each
+example starts only when you select **Start**. If the browser requires permission,
+the call is made directly from the click. A positive compatibility check means
+the event API exists. The demo stops with a retry message after five seconds
+without an initial reading.
+
+* Start with the screen facing up. Lift one edge at a time to compare the angles
+  on the orientation dials. Alpha measures rotation around Z, beta around X and
+  gamma around Y. The dials show angles in degrees, not compass headings.
+* Move the phone gently, then rotate it in place. Acceleration is in m/s².
+  The demo labels readings that include gravity when linear acceleration is
+  unavailable. Rotation rates are in degrees per second. Missing values appear
+  as a dash. The bars span ±20 m/s² and ±180°/s. The numbers can exceed the scale.
+* Select **Stop** to freeze the last display. Hiding the tab, switching away
+  from the demo on a phone or leaving the route also stops the listeners.
+  Only the current reading is held in memory. Try both pages again offline.
+
 ## Checking compatibility
 
 Each example ID in `src/features.ts` selects both the JavaScript helper and a passive
