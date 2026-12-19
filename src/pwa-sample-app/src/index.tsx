@@ -5,10 +5,10 @@ import * as Sentry from '@sentry/browser';
 import './index.scss';
 import App from './App';
 
-const { REACT_APP_GA, REACT_APP_SENTRY_DSN, REACT_APP_VERSION } = import.meta.env;
+const { REACT_APP_GA, REACT_APP_SENTRY_DSN } = import.meta.env;
 
 if (REACT_APP_SENTRY_DSN) {
-  Sentry.init({ dsn: REACT_APP_SENTRY_DSN, release: REACT_APP_VERSION });
+  Sentry.init({ dsn: REACT_APP_SENTRY_DSN, release: __RELEASE__.version });
 }
 
 if (REACT_APP_GA) {

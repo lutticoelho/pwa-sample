@@ -93,6 +93,40 @@ const capabilities = {
     secure: true,
     missing: 'This browser needs service worker support to install updates.',
   },
+  share: {
+    api: 'Navigator.share',
+    requirements: 'Select Share to open the system menu. The available apps depend on your device.',
+    note: 'You choose the destination. Returning from the menu does not confirm delivery.',
+    available: () => typeof navigator.share === 'function',
+    secure: true,
+    missing: 'This browser has no native share menu. Try a compatible browser on your phone.',
+  },
+  clipboard: {
+    api: 'Clipboard.writeText / readText',
+    requirements: 'Copy needs clipboard write access. Pasting may require a separate permission.',
+    note: 'The check covers copying text. If automatic paste is unavailable, use the device’s Paste command.',
+    available: () => typeof navigator.clipboard?.writeText === 'function',
+    secure: true,
+    missing: 'This browser cannot copy text through the Clipboard API.',
+  },
+  fullscreen: {
+    api: 'Element.requestFullscreen',
+    requirements: 'Your browser must allow a page element to enter fullscreen after a click.',
+    note: 'Use Exit fullscreen or the system back gesture to return. On a keyboard, press Escape.',
+    available: () =>
+      document.fullscreenEnabled &&
+      typeof document.documentElement.requestFullscreen === 'function' &&
+      typeof document.exitFullscreen === 'function',
+    missing: 'Fullscreen for page elements is unavailable or disabled here. Try a standalone browser tab.',
+  },
+  wakeLock: {
+    api: 'WakeLock.request',
+    requirements: 'Keep this demo visible. Battery saver may prevent or end a wake lock.',
+    note: 'Keeping the screen on uses more power. The demo releases the lock when you leave.',
+    available: () => typeof navigator.wakeLock?.request === 'function',
+    secure: true,
+    missing: 'This browser cannot keep the screen awake. Try a browser with Screen Wake Lock support.',
+  },
   storage: {
     api: 'Window.localStorage',
     requirements: 'Site data must be allowed and there must be space for the new value.',
