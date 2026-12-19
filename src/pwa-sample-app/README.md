@@ -52,6 +52,25 @@ mode is selected. On a phone, open each example without granting permission, swi
 to View code, and copy the JavaScript. Verify that the browser only requests a device
 after explicit activation. Leave a running demo and check that capture ends.
 
+## QR and barcode scanner
+
+Open `/scanner` and select a sample or a JPEG, PNG or WebP file up to 16 MiB.
+**Start camera** asks for video only and prefers the rear camera. The first match
+stops capture. Leaving the demo or hiding the tab also releases the camera.
+Results stay in memory. Links appear as text and copying requires a click.
+
+The standalone example uses the browser's BarcodeDetector. The demo also loads
+the ZXing reader if native detection is unavailable, fails or finds nothing.
+Workbox caches the reader and its WASM file from this origin. To check offline
+support, load the home page, wait for service worker activation, go offline
+and open `/scanner` directly. Try all ten sample images under **Try a sample**
+and **More formats**. Check the reader name and copy the decoded value.
+
+Expected formats are QR Code, EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39,
+ITF, Data Matrix and PDF417. An EAN-13 starting with zero is shown as its
+equivalent UPC-A. Verify the UPC samples copy as `036000291452` and `04252614`.
+See `public/scanner-licenses.txt` for third-party notices.
+
 ## Sharing, clipboard and screen demos
 
 | Route | Try it |

@@ -22,6 +22,17 @@ const capabilities = {
     permission: 'camera',
     missing: 'This browser cannot request camera access. Try a browser with media capture support.',
   },
+  scanner: {
+    api: 'BarcodeDetector + ZXing WebAssembly',
+    requirements:
+      'Scan an image or a sample without camera access. Live scanning needs HTTPS or localhost, a camera and your permission.',
+    note: 'The native detector is tried first. A local WebAssembly reader covers missing formats and browsers without native detection. After the app is cached, both images and camera frames can be processed offline.',
+    available: () =>
+      typeof window.HTMLCanvasElement === 'function' &&
+      (typeof Reflect.get(window, 'BarcodeDetector') === 'function' ||
+        typeof window.WebAssembly?.instantiate === 'function'),
+    missing: 'Scanning needs canvas and either BarcodeDetector or WebAssembly. Try another browser.',
+  },
   microphone: {
     api: 'MediaDevices.getUserMedia + MediaRecorder',
     requirements: 'A microphone, permission to use it and support for recording audio.',
