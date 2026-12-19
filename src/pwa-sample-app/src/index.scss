@@ -1308,3 +1308,97 @@ button.requirements-toggle {
     margin-top: 10px;
   }
 }
+
+.feature-support {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  .compatibility {
+    margin-top: 0;
+  }
+}
+.shortcut-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  font-weight: 600;
+  img {
+    width: 34px;
+  }
+  svg {
+    margin-left: auto;
+    color: var(--accent);
+  }
+  + a {
+    border-top: 1px solid var(--line);
+  }
+  &:hover {
+    color: var(--accent);
+  }
+}
+.shared-content {
+  dl {
+    margin: 10px 0 20px;
+  }
+  dt {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 12px;
+  }
+  dd {
+    white-space: pre-wrap;
+    max-height: 32vh;
+    overflow: auto;
+    user-select: all;
+  }
+}
+.badge-demo {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  margin: 12px 0 24px;
+  input {
+    max-width: 160px;
+    margin-bottom: 0;
+  }
+}
+.badge-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 18px;
+  width: 74px;
+  height: 74px;
+  flex: none;
+  svg {
+    width: 44px;
+    height: 44px;
+  }
+  strong {
+    position: absolute;
+    right: -11px;
+    top: -10px;
+    min-width: 30px;
+    text-align: center;
+    font-size: 1rem;
+    line-height: 30px;
+    padding: 0 6px;
+    border-radius: 16px;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+}
+.panels .install {
+  h2 {
+    display: block;
+    padding: 0;
+    margin: 0 0 5px;
+    border: 0;
+  }
+}

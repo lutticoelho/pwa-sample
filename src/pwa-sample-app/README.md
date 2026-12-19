@@ -52,6 +52,32 @@ mode is selected. On a phone, open each example without granting permission, swi
 to View code, and copy the JavaScript. Verify that the browser only requests a device
 after explicit activation. Leave a running demo and check that capture ends.
 
+## Installed app demos
+
+Install a production build over HTTPS to test the system menus and icon. The previews
+also work in an ordinary tab and offline after the service worker finishes caching.
+Use **View code** to copy JavaScript and, where relevant, a field to merge into an
+existing manifest. Vite reads the same fields from `public/manifest.json` at build time.
+
+| Route | Test |
+| --- | --- |
+| `/shortcuts` | Press and hold or right-click the installed app icon. Compare the available items with the three preview links. The OS may display fewer. Opening the scanner or camera shortcut leaves capture off until requested. |
+| `/share-target` | Share a public link or text from another app to PWA Samples. Check the displayed title, text and URL, then clear them. **Try sample data** simulates a payload without testing OS registration. |
+| `/app-badge` | Preview 1–99 and choose **Set badge**. Inspect the icon and choose **Clear badge**. An accepted request does not prove a visible change. The OS may show a dot, a number or nothing. |
+
+The share target uses GET for text only. Use public data because the initial URL may
+appear in request logs. The app removes the query before initializing analytics and
+error reporting. It displays the fields as text, never follows shared URLs and
+does not store a history. To check the receiver directly, open
+`/share-target?title=Demo&text=Hello&url=https%3A%2F%2Fexample.com` and then reload.
+The second visit should show no previous content. Outbound sharing remains at `/share`.
+
+The browser cannot reliably inspect the OS shortcut and share menus. Both entries
+are marked **Check on device** and excluded from the automatic API count. Badge
+detection checks both JavaScript methods without calling them. Test the actual menus
+after the installed app has picked up the new manifest. App updates and OS menu
+refreshes may happen at different times.
+
 ## QR and barcode scanner
 
 Open `/scanner` and select a sample or a JPEG, PNG or WebP file up to 16 MiB.

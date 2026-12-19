@@ -4,7 +4,9 @@ interface Capability {
   requirements: string;
   note: string;
   experimental?: boolean;
-  available: () => boolean;
+  installation?: 'required' | 'recommended';
+  preview?: boolean;
+  available: (() => boolean) | 'manual';
   secure?: boolean;
   permission?: 'camera' | 'microphone' | 'geolocation';
   missing: string;
@@ -111,6 +113,37 @@ const capabilities = {
     available: () => typeof navigator.vibrate === 'function',
     missing: 'This browser cannot request vibrations. Try a compatible mobile browser and device.',
   },
+  shortcuts: {
+    api: 'Web app manifest · shortcuts',
+    requirements: 'Install the app on a system that offers an app icon menu.',
+    note: 'The browser cannot check this menu. The OS may show only some shortcuts.',
+    installation: 'required',
+    secure: true,
+    preview: true,
+    available: 'manual',
+    missing: 'Check the installed app icon menu.',
+  },
+  shareTarget: {
+    api: 'Web app manifest · share_target',
+    requirements: 'Install the app and select it from another app’s share menu.',
+    note: 'Sharing out and receiving shares are separate features. The system controls which destinations are available. This sample receives text and URLs only.',
+    installation: 'required',
+    secure: true,
+    preview: true,
+    available: 'manual',
+    missing: 'Check your system share menu after installation.',
+  },
+  badge: {
+    api: 'Navigator.setAppBadge / clearAppBadge',
+    requirements: 'An installed app and a system that supports badge indicators.',
+    note: 'Your device may show a dot, a number or nothing. Notification settings can affect visibility. This demo never requests notification permission.',
+    installation: 'required',
+    secure: true,
+    preview: true,
+    available: () =>
+      typeof navigator.setAppBadge === 'function' && typeof navigator.clearAppBadge === 'function',
+    missing: 'Preview only. This browser does not expose both badge controls.',
+  },
   updates: {
     api: 'ServiceWorkerRegistration.update',
     requirements:
@@ -166,6 +199,7 @@ const capabilities = {
     missing: 'This browser needs local file reading and Blob URL support.',
   },
   indexeddb: {
+    installation: 'recommended',
     api: 'IndexedDB',
     requirements: 'Allow site data and leave enough storage space for your records.',
     note: 'Records belong to this browser profile and site. Clearing site data removes them. Private browsing may limit storage or discard it when the session ends.',
@@ -182,6 +216,7 @@ const capabilities = {
     missing: 'This browser needs network status events, fetch and AbortController to run the test.',
   },
   storage: {
+    installation: 'recommended',
     api: 'Window.localStorage',
     requirements: 'Site data must be allowed and there must be space for the new value.',
     note: 'This check leaves your data untouched. To reopen the page offline, wait for the service worker to finish caching it.',
@@ -200,6 +235,12 @@ export function requirementsFor(example: Example): Capability {
 
 export function checkSupport(example: Example) {
   const capability = requirementsFor(example);
+  if (capability.available === 'manual') {
+    return {
+      label: window.isSecureContext === false ? 'HTTPS required' : 'Check on device',
+      manual: true,
+    };
+  }
   if (capability.secure && window.isSecureContext === false) {
     return {
       label: 'HTTPS required',
@@ -212,4 +253,12 @@ export function checkSupport(example: Example) {
     // Reading window.localStorage itself can throw when site data is blocked.
   }
   return { label: 'Unavailable', reason: capability.missing };
+}
+
+export function usageLabel(example: Example) {
+  const info = requirementsFor(example);
+  if (info.installation === 'required') return 'Installation required';
+  if (info.installation === 'recommended') return 'Installation recommended';
+  if (info.experimental) return 'Experimental';
+  return 'Works in browser';
 }
