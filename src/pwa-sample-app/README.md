@@ -84,6 +84,8 @@ existing manifest. Vite reads the same fields from `public/manifest.json` at bui
 | --- | --- |
 | `/shortcuts` | Press and hold or right-click the installed app icon. Compare the available items with the three preview links. The OS may display fewer. Opening the scanner or camera shortcut leaves capture off until requested. |
 | `/share-target` | Share a public link or text from another app to PWA Samples. Check the displayed title, text and URL, then clear them. **Try sample data** simulates a payload without testing OS registration. |
+| `/file-handling` | Select **Download sample**, then use the desktop’s **Open with** menu on `hello.pwasample`. Select PWA Samples and look for **Received through the launch queue**. **Choose file** works without installing. |
+| `/protocol-handling` | Edit the public test message. Use **Preview** in a tab or **Open in app** to request a system launch. A successful handoff shows **Received link** in the installed app. |
 | `/app-badge` | Preview 1–99 and choose **Set badge**. Inspect the icon and choose **Clear badge**. An accepted request does not prove a visible change. The OS may show a dot, a number or nothing. |
 
 The share target uses GET for text only. Use public data because the initial URL may
@@ -93,8 +95,18 @@ does not store a history. To check the receiver directly, open
 `/share-target?title=Demo&text=Hello&url=https%3A%2F%2Fexample.com` and then reload.
 The second visit should show no previous content. Outbound sharing remains at `/share`.
 
-The browser cannot reliably inspect the OS shortcut and share menus. Both entries
-are marked **Check on device** and excluded from the automatic API count. Badge
+File handling reads only the first file of each launch, with a 1 MiB limit. The
+custom extension avoids claiming common file types. The picker uses the same UTF-8
+reader and does not test the OS association. No file contents are uploaded or saved.
+
+The protocol handler accepts `web+pwasamples://demo/open?message=Hello` with one
+message up to 120 characters. To test the receiver directly, visit
+`/protocol-handling?url=web%2Bpwasamples%3A%2F%2Fdemo%2Fopen%3Fmessage%3DHello`.
+Check that only the path remains and a reload clears the message. The original
+request may appear in logs. Use public data. Links and files render as plain text.
+
+The browser cannot reliably inspect the OS shortcut and share menus, file
+associations or protocol registration. These four entries are marked **Check on device** and excluded from the automatic API count. Badge
 detection checks both JavaScript methods without calling them. Test the actual menus
 after the installed app has picked up the new manifest. App updates and OS menu
 refreshes may happen at different times.

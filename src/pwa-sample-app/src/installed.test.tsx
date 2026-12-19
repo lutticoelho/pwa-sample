@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import App from './App';
 import { features } from './features';
 import { manifest } from './manifest';
-import { captureShare, takeShare } from './shareLaunch';
+import { captureLaunch, takeShare } from './launch';
 import { readShare } from './examples/shareTarget';
 import { updateBadge } from './examples/badge';
 
@@ -62,6 +62,8 @@ test('installed launches hide the installation prompt and keep manual checks hon
 test.each([
   ['/shortcuts', 'shortcuts'],
   ['/share-target', 'share_target'],
+  ['/file-handling', 'file_handlers'],
+  ['/protocol-handling', 'protocol_handlers'],
 ] as const)('copies actual manifest JSON for %s', async (path, key) => {
   const writeText = vi.fn();
   api('clipboard', { writeText });
@@ -81,7 +83,7 @@ test('incoming text is removed from the URL, displayed once and never turned int
     [params.url]: 'javascript:alert(1)',
   });
   history.replaceState(null, '', action + '?' + search);
-  captureShare();
+  captureLaunch();
   expect(location.search).toBe('');
   expect(location.pathname).toBe('/share-target');
   visit(action);
@@ -100,7 +102,7 @@ test('unknown fields are ignored and other routes retain their queries', () => {
   expect(readShare('?utm_source=pwa')).toBeNull();
   expect(readShare('?text=a%2Bb')).toEqual({ title: '', text: 'a+b', url: '' });
   history.replaceState(null, '', '/share?text=keep');
-  captureShare();
+  captureLaunch();
   expect(location.search).toBe('?text=keep');
   expect(takeShare()).toBeNull();
 });

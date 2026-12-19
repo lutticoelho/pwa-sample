@@ -8,5 +8,5 @@ declare const __RELEASE__: {
 
 declare const __APP_MANIFEST__: Pick<
   typeof import('../public/manifest.json'),
-  'shortcuts' | 'share_target'
+  'shortcuts' | 'share_target' | 'file_handlers' | 'protocol_handlers'
 >;

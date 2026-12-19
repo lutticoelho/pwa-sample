@@ -32,6 +32,8 @@ export default defineConfig(() => {
       __APP_MANIFEST__: JSON.stringify({
         shortcuts: manifest.shortcuts,
         share_target: manifest.share_target,
+        file_handlers: manifest.file_handlers,
+        protocol_handlers: manifest.protocol_handlers,
       }),
     },
     resolve: {

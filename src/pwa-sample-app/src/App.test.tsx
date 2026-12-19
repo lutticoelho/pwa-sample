@@ -30,7 +30,7 @@ afterEach(() => {
 
 test('the catalog exposes every sample and shows the current total', () => {
   visit();
-  expect(screen.getByText(/Try 25 features on this device/)).toBeVisible();
+  expect(screen.getByText(/Try 27 features on this device/)).toBeVisible();
   expect(features.map((f) => f.path).sort()).toEqual([
     '/app-badge',
     '/camera',
@@ -38,6 +38,7 @@ test('the catalog exposes every sample and shows the current total', () => {
     '/device-motion',
     '/device-orientation',
     '/file-access',
+    '/file-handling',
     '/fullscreen',
     '/geolocation',
     '/indexeddb',
@@ -48,6 +49,7 @@ test('the catalog exposes every sample and shows the current total', () => {
     '/network-status',
     '/notifications',
     '/picture-in-picture',
+    '/protocol-handling',
     '/scanner',
     '/share',
     '/share-target',
@@ -419,8 +421,8 @@ test('the compatibility report checks all samples without activating devices or 
   expect(screen.getByText('Permission unknown')).toBeVisible();
   expect(screen.getByText('Permission required')).toBeVisible();
   const count = screen.getAllByText('API detected').length;
-  expect(screen.getAllByText('Check on device')).toHaveLength(2);
-  expect(screen.getByText(count + ' of ' + (features.length - 2))).toBeVisible();
+  expect(screen.getAllByText('Check on device')).toHaveLength(4);
+  expect(screen.getByText(count + ' of ' + (features.length - 4))).toBeVisible();
   for (const { path, title } of features) {
     const link = screen.getByRole('link', { name: title });
     expect(link).toHaveAttribute('href', path);
@@ -445,7 +447,7 @@ test('rechecking updates the detected total and re-reads API presence on resume'
   setNavigator('vibrate', vibrate);
   fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
   expect(link).toHaveAccessibleDescription('API detected');
-  expect(screen.getByText(baseline + 1 + ' of ' + (features.length - 2))).toBeVisible();
+  expect(screen.getByText(baseline + 1 + ' of ' + (features.length - 4))).toBeVisible();
   setNavigator('vibrate', undefined);
   fireEvent(document, new Event('visibilitychange'));
   expect(link).toHaveAccessibleDescription('Unavailable');

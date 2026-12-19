@@ -49,7 +49,7 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
           </div>
           <p className="hint">
             Merge this field into your web app manifest and install the app over HTTPS. The OS
-            controls the menu.
+            controls registration.
           </p>
           <pre tabIndex={0} aria-label="Manifest example">
             <code ref={config}>{manifest}</code>
@@ -88,11 +88,13 @@ export default function CodeViewer({ feature }: { feature: Feature }) {
         />
       </pre>
       <p className="hint">
-        {feature.example === 'shareTarget'
+        {feature.example === 'shareTarget' || feature.example === 'protocolHandling'
           ? 'Read the fields as the action page loads. The initial URL may appear in logs.'
-          : feature.example === 'shortcuts'
-            ? 'This JavaScript lists the destinations for inspection. Only the manifest is needed to register shortcuts.'
-            : 'Run this JavaScript from a button click on an HTTPS page or localhost.'}
+          : feature.example === 'fileHandling'
+            ? 'Register the launch consumer on the action page. Open a .pwasample file from the desktop to test it.'
+            : feature.example === 'shortcuts'
+              ? 'This JavaScript lists the destinations for inspection. Only the manifest is needed to register shortcuts.'
+              : 'Run this JavaScript from a button click on an HTTPS page or localhost.'}
       </p>
       <div className="links">
         <a href={feature.javascript} target="_blank" rel="noreferrer">
