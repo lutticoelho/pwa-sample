@@ -1,8 +1,18 @@
-import React, { useContext, useEffect, useRef } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Redirect, Route, Switch, useLocation } from 'react-router-dom';
-import { ArrowUpRight, ChevronRight, CodeXml, Github, WifiOff } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  RefreshCw,
+  ArrowUpRight,
+  ChevronRight,
+  CodeXml,
+  Github,
+  WifiOff,
+} from 'lucide-react';
 import { features, groups, repository } from './features';
-import { checkSupport } from './compatibility';
+import Compatibility from './ui/Compatibility';
+import { checkSupport, requirementsFor } from './compatibility';
 import ThemePicker from './ui/ThemePicker';
 import FeatureLayout from './ui/FeatureLayout';
 import InstallSection, { useInstallation } from './ui/InstallSection';
@@ -10,7 +20,20 @@ import { Updates, useUpdates } from './ui/useUpdates';
 import UpdateNotice from './ui/UpdateNotice';
 import Diagram from './ui/Diagram';
 
-function Catalog({ showSupport = false }: { showSupport?: boolean }) {
+function checkDevice() {
+  return {
+    checkedAt: new Date(),
+    checks: new Map(features.map(({ example }) => [example, checkSupport(example)])),
+  };
+}
+
+function Catalog({
+  showSupport = false,
+  report,
+}: {
+  showSupport?: boolean;
+  report?: ReturnType<typeof checkDevice>;
+}) {
   // After a different tab activates a release, the old lazy chunks may be gone.
   // Follow the next catalog link as a full navigation without interrupting this page.
   const reload = useContext(Updates)?.reload;
@@ -19,14 +42,25 @@ function Catalog({ showSupport = false }: { showSupport?: boolean }) {
       {groups.map((group) => (
         <section key={group.title}>
           <h2>{group.title}</h2>
-          {group.items.map(({ path, icon: Icon, title, example }) => {
-            const support = showSupport && checkSupport(example);
-            const hint = support && support.reason ? 'support-' + example : undefined;
+          {group.items.map((item) => {
+            const { path, icon: Icon, title, example } = item;
+            const support =
+              report?.checks.get(example) ?? (showSupport ? checkSupport(example) : undefined);
+            const hint = report || support?.reason ? 'support-' + example : undefined;
             const content = (
               <>
                 <Icon />
                 <span className="feature-name">{title}</span>
-                {support && hint && <small id={hint}>{support.label}</small>}
+                {report && support ? (
+                  <Compatibility
+                    support={support}
+                    id={hint}
+                    revision={report.checkedAt}
+                    experimental={requirementsFor(example).experimental}
+                  />
+                ) : (
+                  support && hint && <small id={hint}>{support.label}</small>
+                )}
                 <ChevronRight />
               </>
             );
@@ -61,10 +95,59 @@ function Home({ installation }: { installation: ReturnType<typeof useInstallatio
           <br />
           No installation needed.
         </p>
+        <Link className="link check-device" to="/compatibility">
+          Check device compatibility <ArrowRight aria-hidden="true" />
+        </Link>
         <Diagram />
       </div>
       <Catalog showSupport />
       <InstallSection {...installation} />
+    </div>
+  );
+}
+
+function DeviceCompatibility() {
+  const [report, setReport] = useState(checkDevice);
+  const results = Array.from(report.checks.values());
+  const detected = results.filter((item) => !item.reason).length;
+  useEffect(() => {
+    function refresh() {
+      if (document.visibilityState === 'visible') setReport(checkDevice());
+    }
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
+  return (
+    <div className="device-report">
+      <div className="report-intro">
+        <Link to="/" className="back">
+          <ArrowLeft aria-hidden="true" />
+          All features
+        </Link>
+        <h1>Device compatibility</h1>
+        <div className="report-count" role="status" aria-atomic="true">
+          <strong>
+            {detected} of {results.length}
+          </strong>{' '}
+          API checks passed
+          <div className="report-meter" aria-hidden="true">
+            {Array.from(report.checks.keys()).map((key, i) => (
+              <span key={key} className={i < detected ? 'detected' : ''} />
+            ))}
+          </div>
+          <span className="sr-only">Checked at {report.checkedAt.toLocaleTimeString()}</span>
+        </div>
+        <p>
+          This check doesn’t request permissions. Open a sample to test whether it works on your device.
+        </p>
+        <div className="refresh-report">
+          <button onClick={() => setReport(checkDevice())}>
+            <RefreshCw aria-hidden="true" /> Check again
+          </button>
+          <small>Checked at {report.checkedAt.toLocaleTimeString()}</small>
+        </div>
+      </div>
+      <Catalog report={report} />
     </div>
   );
 }
@@ -119,6 +202,9 @@ export default function App() {
           <Switch>
             <Route exact path="/">
               <Home installation={installation} />
+            </Route>
+            <Route exact path="/compatibility">
+              <DeviceCompatibility />
             </Route>
             {features.map((feature) => (
               <Route key={feature.path} exact path={feature.path}>
