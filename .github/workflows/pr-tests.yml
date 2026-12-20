@@ -84,9 +84,48 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+  preview:
+    name: Build preview assets
+    if: >-
+      ${{ vars.CLOUDFLARE_PR_PREVIEWS == 'true' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.event.pull_request.user.login != 'dependabot[bot]' &&
+          github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Build the PR head without analytics or deployment credentials
+        working-directory: src/pwa-sample-app
+        env:
+          WORKERS_CI_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+          REACT_APP_GA: ''
+          REACT_APP_SENTRY_DSN: ''
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: src/pwa-sample-app/build/
+          include-hidden-files: false
+          retention-days: 3
+          overwrite: true
+          if-no-files-found: error
+
   compare:
     name: PR comparison
-    needs: measure
+    needs: [measure, preview]
     outputs:
       report: ${{ steps.summary.outputs.report }}
     if: ${{ !cancelled() }}
@@ -117,6 +156,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
+          PREVIEW_BUILD: ${{ needs.preview.result }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           node .github/ci/coverage-report.mjs > "$RUNNER_TEMP/report.md"
@@ -125,7 +165,7 @@ jobs:
 
       - name: Check the reporting logic
         if: ${{ !cancelled() }}
-        run: node --test .github/ci/coverage-report.test.mjs
+        run: node --test .github/ci/*.test.mjs
 
   comment:
     name: Update PR comment

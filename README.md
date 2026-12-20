@@ -14,4 +14,7 @@ fails a check.
 [Mutation testing](src/pwa-sample-app/README.md#local-mutation-testing) runs
 locally on demand with `npm run test:mutation` in `src/pwa-sample-app`.
 
+[Optional Cloudflare previews](.github/ci/previews.md) add a stable PR link
+and a verified version link to the same comment. They are off by default.
+
 See the [report guide](.github/ci/README.md) and [roadmap](ROADMAP.md) for details and upcoming work.
