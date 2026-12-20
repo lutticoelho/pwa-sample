@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { declareClassPlugin, PluginKind } from '@stryker-mutator/api/plugin';
+import { calculateMutationTestMetrics } from 'mutation-testing-metrics';
 
 class ViteGlob {
   shouldIgnore(path) {
@@ -18,7 +19,8 @@ class ViteGlob {
 }
 
 class Metrics {
-  onMutationTestReportReady(_report, { systemUnderTestMetrics }) {
+  onMutationTestReportReady(report) {
+    const { systemUnderTestMetrics } = calculateMutationTestMetrics(report);
     mkdirSync('reports/mutation', { recursive: true });
     writeFileSync('reports/mutation/metrics.json', JSON.stringify(systemUnderTestMetrics.metrics));
   }

@@ -4,6 +4,7 @@
   "dependencies": {
     "@stryker-mutator/api": "10.2.0",
     "@stryker-mutator/core": "10.2.0",
-    "@stryker-mutator/vitest-runner": "10.2.0"
+    "@stryker-mutator/vitest-runner": "10.2.0",
+    "mutation-testing-metrics": "3.8.4"
   }
 }
