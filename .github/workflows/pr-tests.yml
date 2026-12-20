@@ -85,8 +85,10 @@ jobs:
           if-no-files-found: error
 
   compare:
-    name: Coverage comparison
+    name: PR comparison
     needs: measure
+    outputs:
+      report: ${{ steps.summary.outputs.report }}
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -109,14 +111,57 @@ jobs:
           path: results
 
       - name: Write comparison to the Actions summary
+        id: summary
         if: ${{ !cancelled() }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node .github/ci/coverage-report.mjs >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          node .github/ci/coverage-report.mjs > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "report=$(base64 -w 0 "$RUNNER_TEMP/report.md")" >> "$GITHUB_OUTPUT"
 
       - name: Check the reporting logic
         if: ${{ !cancelled() }}
         run: node --test .github/ci/coverage-report.test.mjs
+
+  comment:
+    name: Update PR comment
+    needs: compare
+    if: >-
+      ${{ !cancelled() && needs.compare.outputs.report != '' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      # No checkout. Treat the report only as data in this job.
+      - name: Create or update the bot's report
+        id: publish
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPORT: ${{ needs.compare.outputs.report }}
+        run: |
+          set -eo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          marker='<!-- pwa-samples:pr-tests -->'
+          current=$(gh api "$repo/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
+          if [[ "$current" != "$HEAD_SHA" ]]; then exit 0; fi
+          id=$(gh api --paginate "$repo/issues/$PR/comments?per_page=100" |
+            jq -sr --arg marker "$marker" '[.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))][0].id // empty')
+          printf '%s\n' "$marker" > report.md
+          printf '%s' "$REPORT" | base64 --decode >> report.md
+          if [[ -n "$id" ]]; then
+            gh api --silent --method PATCH "$repo/issues/comments/$id" -F body=@report.md
+          else
+            gh api --silent --method POST "$repo/issues/$PR/comments" -F body=@report.md
+          fi
+      - if: steps.publish.outcome == 'failure'
+        run: echo "::warning::Could not post the PR comment. See the Actions summary for the full report."
