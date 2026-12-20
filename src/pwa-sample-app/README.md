@@ -3,6 +3,36 @@
 Use Node.js 24 and npm from this directory. Run `npm ci` and `npm start` for local development.
 Run `npm test` for the component test or `npm run cover` for Cobertura coverage.
 
+## Browser smoke tests
+
+Run these commands from this directory with Node.js 24.
+
+```sh
+npm ci
+npx playwright install --only-shell chromium
+npm run build
+npm run test:e2e
+npx playwright show-report
+```
+
+Playwright starts and stops Wrangler on `127.0.0.1:8787`. Leave that port
+free and rebuild after changing the app. The tests exercise catalog navigation,
+deep links, offline reload with saved data and theme, file download and import,
+protocol text and the code viewer at 360 pixels wide.
+
+To test a published build, set `SMOKE_PREVIEW_URL` to the **Verified build**
+URL from the PR comment, without a trailing slash. This skips the local
+server and build requirement. Set `SMOKE_SHA` to the PR head SHA to check
+the commit prefix in `/version.json` as CI does. The moving PR alias is rejected.
+
+On Linux, use `npx playwright install --with-deps --only-shell chromium` if
+system libraries are missing. To use an existing Chromium executable, set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its full path.
+
+The HTML report includes screenshots and traces for failed browser tests.
+Check actual installation, OS file associations and protocol prompts
+manually using the [installed app demos](#installed-app-demos).
+
 ## Local mutation testing
 
 After `npm ci`, run the following in this directory to test the current checkout.

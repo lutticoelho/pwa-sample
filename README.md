@@ -17,4 +17,8 @@ locally on demand with `npm run test:mutation` in `src/pwa-sample-app`.
 [Optional Cloudflare previews](.github/ci/previews.md) add a stable PR link
 and a verified version link to the same comment. They are off by default.
 
+[Playwright smoke tests](src/pwa-sample-app/README.md#browser-smoke-tests)
+run on Chromium against the verified Worker version or a local Wrangler build.
+The report identifies the PR head, target and test results.
+
 See the [report guide](.github/ci/README.md) and [roadmap](ROADMAP.md) for details and upcoming work.

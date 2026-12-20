@@ -3,6 +3,7 @@ import { appendFileSync, readFileSync, readdirSync, writeFileSync } from 'node:f
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { browserNote } from './browser-report.mjs';
 
 const app = 'src/pwa-sample-app';
 const worker = 'pwa-sample-preview';
@@ -99,15 +100,17 @@ export function note(env) {
     return '**Cloudflare preview** · Inactive. This PR is closed. Previously issued URLs may still work.';
   }
   const run = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
-  if (env.PUBLISH_STATUS !== 'success' || !env.PREVIEW_VERSION || !env.PREVIEW_ALIAS) {
-    return `**Cloudflare preview** · [Upload or verification failed](${run})`;
-  }
-  return `**Cloudflare preview** · [Open preview for PR #${env.PR}](${env.PREVIEW_ALIAS}) · [Verified build \`${env.HEAD_SHA.slice(0, 8)}\`](${env.PREVIEW_VERSION})`;
+  const preview =
+    env.PUBLISH_STATUS === 'success' && env.PREVIEW_VERSION && env.PREVIEW_ALIAS
+      ? `**Cloudflare preview** · [Open preview for PR #${env.PR}](${env.PREVIEW_ALIAS}) · [Verified build \`${env.HEAD_SHA.slice(0, 8)}\`](${env.PREVIEW_VERSION})`
+      : `**Cloudflare preview** · [Upload or verification failed](${run})`;
+  return [preview, browserNote(env)].filter(Boolean).join('  \n');
 }
 
 export function update(body, env, message) {
   if (!body.startsWith(marker)) return;
-  const section = /<!-- worker-preview:(\d+) -->\n[^\n]*/;
+  const section =
+    /<!-- worker-preview:(\d+) -->\r?\n[^\n]*(?:\n\*\*Playwright \(Chromium\)\*\*[^\n]*)?/;
   const match = body.match(section);
   if (!match || (env.GITHUB_EVENT_NAME !== 'pull_request_target' && match[1] !== env.SOURCE_RUN))
     return;

@@ -28,3 +28,7 @@ yarn-error.log*
 /.mutation-tools/
 /.stryker-tmp/
 /reports/mutation/
+
+# Playwright
+/playwright-report/
+/test-results/

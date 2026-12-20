@@ -56,6 +56,18 @@ The app reports the first eight characters of the commit. Verification retries
 during propagation and rejects redirects. A failure links to the publisher log.
 If comments are unavailable, check the **Cloudflare PR preview** run summary.
 
+## Browser checks
+
+After publication, a separate read-only job runs Playwright against the
+verified version. It receives no Cloudflare credentials. If publication
+fails, it validates the original PR artifact and serves it locally through
+Wrangler. The comment reports publication and browser outcomes separately.
+See the [report guide](README.md#chromium-smoke-tests) for the fallback paths.
+
+The preview workflow uses tests and dependencies from the default branch.
+Changes to this suite take effect for published previews after merging.
+With previews disabled, the regular PR workflow runs the PR's own tests.
+
 ## Closing and retention
 
 Closing or merging a PR cancels pending publication for the branch and marks
@@ -73,6 +85,8 @@ access across this Worker, disable its Version URLs and the repository switch.
 ## First live check
 
 - Open an eligible PR. Check the two links and compare `/version.json` with the PR head.
+- Check the browser summary for the verified version URL and open the
+  `playwright-chromium` artifact in the same run.
 - Push another commit. Check that the PR link stays stable, the version link
   changes and the bot edits its existing comment.
 - Close the PR. Check that the links are replaced by the inactive message.
