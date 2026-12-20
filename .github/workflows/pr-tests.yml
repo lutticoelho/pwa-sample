@@ -1,0 +1,122 @@
+name: PR tests and coverage
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Unit tests (${{ matrix.revision }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [master, merge]
+    env:
+      REVISION: ${{ matrix.revision == 'master' && github.event.pull_request.base.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          path: ${{ matrix.revision }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        id: install
+        working-directory: ${{ matrix.revision }}/src/pwa-sample-app
+        run: npm ci --no-audit --no-fund
+
+      # One measurement profile for both revisions, including the PR introducing this workflow.
+      - name: Run Vitest with V8 coverage
+        id: tests
+        working-directory: ${{ matrix.revision }}/src/pwa-sample-app
+        env:
+          WORKERS_CI_COMMIT_SHA: ${{ env.REVISION }}
+        run: |
+          results="$RUNNER_TEMP/pr-results"
+          mkdir -p "$results"
+          node -p 'JSON.stringify([
+            process.version,
+            require("./node_modules/vitest/package.json").version,
+            require("./node_modules/@vitest/coverage-v8/package.json").version
+          ])' > "$results/tools.json"
+          node_modules/.bin/vitest run \
+            --reporter=default --reporter=json --outputFile.json="$results/tests.json" \
+            --coverage.enabled --coverage.provider=v8 --coverage.reportOnFailure \
+            --coverage.reporter=cobertura --coverage.reporter=json-summary \
+            --coverage.reportsDirectory="$results/coverage" \
+            --coverage.include='src/**/*.{js,jsx,ts,tsx}' \
+            --coverage.exclude='src/**/*.{test,spec}.*' --coverage.exclude='src/**/__tests__/**' \
+            --coverage.exclude='src/**/*.d.ts' --coverage.exclude='src/setupTests.ts' \
+            --coverage.exclude='src/**/generated/**' --coverage.exclude='src/**/*.generated.*'
+
+      - name: Record revision and step outcomes
+        if: ${{ !cancelled() }}
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pr-results"
+          printf '{"sha":"%s","install":"%s","tests":"%s"}\n' "$REVISION" "$INSTALL" "$TESTS" \
+            > "$RUNNER_TEMP/pr-results/status.json"
+
+      - name: Save test results and coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-${{ matrix.revision }}
+          path: ${{ runner.temp }}/pr-results/
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
+
+  compare:
+    name: Coverage comparison
+    needs: measure
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/ci
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Download available results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-*
+          path: results
+
+      - name: Write comparison to the Actions summary
+        if: ${{ !cancelled() }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MERGE_SHA: ${{ github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node .github/ci/coverage-report.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the reporting logic
+        if: ${{ !cancelled() }}
+        run: node --test .github/ci/coverage-report.test.mjs
