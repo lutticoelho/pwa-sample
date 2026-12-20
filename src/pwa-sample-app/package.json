@@ -11,6 +11,8 @@
     "preview": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest run",
+    "pretest:mutation": "npm ci --prefix tools/mutation --legacy-peer-deps --ignore-scripts --prefer-offline --no-audit --no-fund",
+    "test:mutation": "node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs",
     "cover": "vitest run --coverage --coverage.reporter=cobertura"
   },
   "dependencies": {

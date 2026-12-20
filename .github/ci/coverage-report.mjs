@@ -56,7 +56,11 @@ export function measurement(directory, expectedSha) {
     result.issue = 'Incomplete test report';
   } else if (!result.lines) {
     result.issue = 'Missing or invalid line counts';
-  } else if (!validTools(tools, 3)) {
+  } else if (
+    !Array.isArray(tools) ||
+    tools.length !== 3 ||
+    !tools.every((version) => typeof version === 'string' && version.length > 0)
+  ) {
     result.issue = 'Missing tool versions';
   } else {
     result.tools = tools;
@@ -64,74 +68,12 @@ export function measurement(directory, expectedSha) {
   return result;
 }
 
-export function mutation(directory, expectedSha) {
-  const status = load(join(directory, 'status.json'));
-  if (!status || status.sha !== expectedSha) {
-    return { issue: 'Missing report or unexpected revision' };
-  }
-  if (status.install !== 'success') {
-    return { issue: 'Mutation setup or installation did not complete' };
-  }
-  if (status.mutation !== 'success') {
-    return { issue: 'Stryker failed or did not finish' };
-  }
-
-  const metrics = load(join(directory, 'metrics.json'));
-  if (!metrics) return { issue: 'Missing Stryker metrics' };
-  const {
-    killed,
-    survived,
-    noCoverage,
-    timeout,
-    pending,
-    totalValid,
-    mutationScore,
-    totalInvalid,
-    ignored,
-  } = metrics;
-  if (
-    ![killed, survived, noCoverage, timeout, pending, totalValid, totalInvalid, ignored].every(
-      count
-    ) ||
-    pending !== 0 ||
-    totalValid !== killed + survived + noCoverage + timeout ||
-    metrics.totalMutants !== totalValid + totalInvalid + ignored
-  ) {
-    return { issue: 'Incomplete or invalid mutant counts' };
-  }
-
-  const result = { killed, survived, noCoverage, timeout, totalInvalid, ignored };
-  if (!totalValid) return { ...result, issue: 'No valid mutants' };
-  // Cross-check the runner's overall score. The covered-only score omits noCoverage.
-  const detected = killed + timeout;
-  if (mutationScore !== (detected / totalValid) * 100) {
-    return { ...result, issue: 'Missing or inconsistent mutation score' };
-  }
-  result.score = `${mutationScore.toFixed(2)}% (${detected}/${totalValid})`;
-  result.ratio = detected / totalValid;
-  const tools = load(join(directory, 'tools.json'));
-  if (!validTools(tools, 5)) return { ...result, issue: 'Missing tool versions or profile' };
-  return { ...result, tools };
-}
-
-function validTools(tools, length) {
-  return (
-    Array.isArray(tools) &&
-    tools.length === length &&
-    tools.every((version) => typeof version === 'string' && version.length > 0)
-  );
-}
-
-export function compare(
-  base,
-  merge,
-  mismatch = 'Node, Vitest or V8 coverage provider versions differ'
-) {
+export function compare(base, merge) {
   const issues = [];
   if (base.issue) issues.push('master — ' + base.issue);
   if (merge.issue) issues.push('Proposed merge — ' + merge.issue);
   if (!issues.length && JSON.stringify(base.tools) !== JSON.stringify(merge.tools)) {
-    issues.push(mismatch);
+    issues.push('Node, Vitest or V8 coverage provider versions differ');
   }
   if (issues.length) return { change: 'N/A', issues };
 
@@ -143,37 +85,24 @@ export function compare(
 export function summary(env, root = 'results') {
   const base = measurement(join(root, 'coverage-master'), env.BASE_SHA);
   const merge = measurement(join(root, 'coverage-merge'), env.MERGE_SHA);
-  const baseline = mutation(join(root, 'mutation-master'), env.BASE_SHA);
-  const proposed = mutation(join(root, 'mutation-merge'), env.MERGE_SHA);
-  const coverage = compare(base, merge);
-  const score = compare(baseline, proposed, 'Node, Vitest, Stryker or mutation profile differs');
-  const counts = (label, key) =>
-    `| ${label} | ${baseline[key] ?? 'N/A'} | ${proposed[key] ?? 'N/A'} | — |`;
+  const { change, issues } = compare(base, merge);
   const repo = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}`;
   const commit = (sha) => `[${sha.slice(0, 8)}](${repo}/commit/${sha})`;
 
   return [
-    '## PR tests and mutation report',
+    '## Unit tests and coverage',
     '',
     `PR [#${env.PR_NUMBER}](${repo}/pull/${env.PR_NUMBER}/files) · Head ${commit(env.HEAD_SHA)} · ${new Date().toISOString()}`,
     '',
     `| Metric | master ${commit(env.BASE_SHA)} | Proposed merge ${commit(env.MERGE_SHA)} | Change |`,
     '| --- | ---: | ---: | ---: |',
     `| Unit tests | ${base.tests} | ${merge.tests} | — |`,
-    `| Lines covered | ${base.lines ?? 'N/A'} | ${merge.lines ?? 'N/A'} | **${coverage.change}** |`,
-    `| Mutation score | ${baseline.score ?? 'N/A'} | ${proposed.score ?? 'N/A'} | **${score.change}** |`,
-    counts('Killed', 'killed'),
-    counts('Survived', 'survived'),
-    counts('Uncovered', 'noCoverage'),
-    counts('Timed out', 'timeout'),
-    counts('Invalid', 'totalInvalid'),
-    counts('Ignored', 'ignored'),
+    `| Lines covered | ${base.lines ?? 'N/A'} | ${merge.lines ?? 'N/A'} | **${change}** |`,
     '',
-    ...coverage.issues.map((issue) => '- Coverage — ' + issue),
-    ...score.issues.map((issue) => '- Mutation — ' + issue),
+    ...issues.map((issue) => '- ' + issue),
     '',
-    'Both metrics are informational. Changes are in percentage points (pp). The mutation score includes uncovered mutants.',
-    `[Run and artifacts](${repo}/actions/runs/${env.GITHUB_RUN_ID}) · Vitest JSON, coverage JSON/XML and Stryker JSON/HTML`,
+    'Coverage is informational. Changes are in percentage points (pp).',
+    `[Run and artifacts](${repo}/actions/runs/${env.GITHUB_RUN_ID}) · Vitest JSON, coverage JSON and Cobertura XML`,
   ].join('\n');
 }
 

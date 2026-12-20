@@ -16,13 +16,12 @@ Give reviewers reproducible results and a preview for each pull request targetin
 
 The [PR workflow](.github/workflows/pr-tests.yml) tests the exact base and proposed merge on separate Node 24 runners. It publishes the results in the Actions summary and saves both reports. Each run measures the baseline again. See the [report guide](.github/ci/README.md) for coverage scope, artifacts and failure handling.
 
-### P4.2 · Mutation testing and PR report (implemented)
+### P4.2 · Local mutation testing and PR report (implemented)
 
-The workflow runs StrykerJS with the Vitest runner on both revisions using one
-locked profile. The Actions summary and a single updated PR comment compare line
-coverage and overall mutation score in percentage points. Both metrics are
-informational. See the [report guide](.github/ci/README.md) for scoring,
-failure handling, artifacts and local reproduction.
+The [Actions summary and PR comment](.github/ci/README.md) compare unit tests and
+line coverage on both revisions. Coverage is informational. Developers can run
+[Stryker locally](src/pwa-sample-app/README.md#local-mutation-testing) on the
+current checkout. CI and deployment do not run or wait for mutation tests.
 
 ### P4.3 · Optional Cloudflare Worker preview
 

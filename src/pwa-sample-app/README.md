@@ -3,6 +3,27 @@
 Use Node.js 24 and npm from this directory. Run `npm ci` and `npm start` for local development.
 Run `npm test` for the component test or `npm run cover` for Cobertura coverage.
 
+## Local mutation testing
+
+After `npm ci`, run the following in this directory to test the current checkout.
+
+```sh
+npm run test:mutation
+```
+
+The command installs the locked [Stryker tools](tools/mutation/package.json)
+in their own directory and uses the app's Vitest installation. Only this
+command runs Stryker. Unit tests, PR checks, builds and deployments skip it.
+
+A full run can take hours. To try one file first, use
+`npm run test:mutation -- --mutate src/examples/camera.js`. For an initial
+test pass without executing mutants, use `npm run test:mutation -- --dryRunOnly`.
+
+Open `reports/mutation/mutation.html` after a completed run. The same directory
+contains `mutation.json` and `metrics.json`. Runs reuse these paths, so save
+a copy before comparing two runs. A single-file score covers only that file.
+The score includes uncovered mutants and has no minimum threshold.
+
 ## Cloudflare Workers
 
 Use the following Workers Builds settings for the GitHub repository.

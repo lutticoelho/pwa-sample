@@ -15,7 +15,7 @@ export default {
     '!src/**/generated/**',
     '!src/**/*.generated.*',
   ],
-  ignorePatterns: ['.mutation-tools', 'reports', 'coverage', 'build'],
+  ignorePatterns: ['tools/mutation', '.mutation-tools', 'reports', 'coverage', 'build'],
   coverageAnalysis: 'perTest',
   concurrency: 2,
   timeoutMS: 5000,
