@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Inbox, Trash2 } from 'lucide-react';
 import { readShare } from '../../examples/shareTarget';
-import { takeShare } from '../../shareLaunch';
+import { takeShare } from '../../launch';
 
 const sample = '?title=PWA+Samples&text=Try+the+scanner&url=https%3A%2F%2Fexample.com%2F';
 

@@ -4,9 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import * as Sentry from '@sentry/browser';
 import './index.scss';
 import App from './App';
-import { captureShare } from './shareLaunch';
+import { captureLaunch } from './launch';
 
-captureShare();
+captureLaunch();
 
 const { REACT_APP_GA, REACT_APP_SENTRY_DSN } = import.meta.env;
 

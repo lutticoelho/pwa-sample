@@ -1,5 +1,7 @@
 import { lazy, ComponentType } from 'react';
 import {
+  FileInput,
+  Link2,
   Headphones,
   PictureInPicture2,
   BellRing,
@@ -40,6 +42,13 @@ const sources = import.meta.glob<string>('./examples/*.js', {
 });
 const demos = import.meta.glob<{ default: ComponentType }>('./components/*/*.component.tsx');
 
+const manifestExamples: Partial<Record<Example, object>> = {
+  shortcuts: { shortcuts: manifest.shortcuts },
+  shareTarget: { share_target: manifest.share_target },
+  fileHandling: { file_handlers: manifest.file_handlers },
+  protocolHandling: { protocol_handlers: manifest.protocol_handlers },
+};
+
 function feature(
   path: string,
   title: string,
@@ -62,8 +71,7 @@ function feature(
     Guide,
     Demo: lazy(demos[file]),
     code: source.replace(/^export /gm, '').trim() + '\n\n' + usage,
-    manifest: example === 'shortcuts' ? { shortcuts: manifest.shortcuts }
-      : example === 'shareTarget' ? { share_target: manifest.share_target } : undefined,
+    manifest: manifestExamples[example],
     javascript: repository + '/blob/master/src/pwa-sample-app/src/examples/' + example + '.js',
     github: repository + '/blob/master/src/pwa-sample-app/src/' + file.slice(2),
     docs: 'https://developer.mozilla.org/en-US/docs/Web/' +
@@ -426,6 +434,44 @@ if (content) {
   document.body.append(output);
 }`,
         'Progressive_web_apps/Manifest/Reference/share_target'
+      ),
+      feature(
+        '/file-handling',
+        'File handling',
+        FileInput,
+        'Open a file from your computer directly in the installed app.',
+        'FileHandling/file-handling',
+        'fileHandling',
+        `// Run on the file handler action page.
+watchFiles(async handle => {
+  try {
+    const file = await readSample(await handle.getFile());
+    const output = document.createElement('pre');
+    output.textContent = file.text;
+    document.body.append(output);
+  } catch (error) {
+    console.error(error);
+  }
+});`,
+        'Progressive_web_apps/Manifest/Reference/file_handlers'
+      ),
+      feature(
+        '/protocol-handling',
+        'Protocol handling',
+        Link2,
+        'Open the installed app with a custom web+pwasamples link.',
+        'ProtocolHandling/protocol-handling',
+        'protocolHandling',
+        `// Run before analytics on the registered handler page.
+const values = new URLSearchParams(location.search).getAll('url');
+history.replaceState(history.state, '', location.pathname);
+const data = values.length === 1 && readProtocol(values[0]);
+if (data) {
+  const output = document.createElement('p');
+  output.textContent = data.message;
+  document.body.append(output);
+}`,
+        'Progressive_web_apps/Manifest/Reference/protocol_handlers'
       ),
       feature(
         '/app-badge',

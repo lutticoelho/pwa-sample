@@ -76,10 +76,23 @@
   "share_target": {
     "action": "/share-target",
     "method": "GET",
+    "enctype": "application/x-www-form-urlencoded",
     "params": {
       "title": "title",
       "text": "text",
       "url": "url"
     }
-  }
+  },
+  "file_handlers": [
+    {
+      "action": "/file-handling",
+      "accept": { "application/x-pwa-sample": [".pwasample"] }
+    }
+  ],
+  "protocol_handlers": [
+    {
+      "protocol": "web+pwasamples",
+      "url": "/protocol-handling?url=%s"
+    }
+  ]
 }

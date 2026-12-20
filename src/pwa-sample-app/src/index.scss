@@ -104,6 +104,7 @@ textarea {
   color: inherit;
 }
 button,
+.launch-action,
 .link,
 .links a,
 .back,
@@ -115,7 +116,8 @@ button,
   align-items: center;
   gap: 8px;
 }
-button {
+button,
+.launch-action {
   border: 1px solid var(--border);
   background: transparent;
   padding: 10px 16px;
@@ -129,7 +131,8 @@ button:disabled {
   opacity: 0.56;
   cursor: default;
 }
-button.primary {
+button.primary,
+.launch-action {
   background: var(--accent);
   color: var(--on-accent);
   border-color: transparent;
@@ -1437,4 +1440,40 @@ button.requirements-toggle {
     font-size: 1.4rem;
     letter-spacing: -0.03em;
   }
+}
+
+.actions {
+  .launch-action {
+    flex: auto;
+  }
+  input[hidden] {
+    display: none;
+  }
+}
+.launch-result {
+  margin-block: 20px;
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  padding: 16px;
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+  }
+  pre {
+    padding: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 32vh;
+  }
+  dt {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+}
+.protocol-link {
+  display: block;
+  margin-bottom: 18px;
+  font: 0.95rem/1.6 'DM Mono', monospace;
+  color: var(--muted);
 }
