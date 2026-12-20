@@ -150,3 +150,45 @@ test('one report is updated in place, ignores stale results and removes links on
   assert.match(inactive, /Inactive/);
   assert.doesNotMatch(inactive, /workers.dev/);
 });
+
+test('local browser checks report a target and keep a failed preview build visible', () => {
+  const local = {
+    ...env,
+    PUBLISH_STATUS: undefined,
+    BROWSER_STATUS: 'success',
+    BROWSER_COUNTS: '5/0/0',
+  };
+  const text = summary({ ...local, PREVIEW_BUILD: 'failure' });
+  assert.match(text, /Build failed/);
+  assert.match(text, /5 passed, 0 failed, 0 skipped.*local Wrangler.*aaaaaaaa/);
+  const disabled = summary({ ...local, PREVIEW_BUILD: 'skipped' });
+  assert.match(disabled, /Playwright.*local Wrangler/);
+  assert.doesNotMatch(disabled, /Cloudflare preview/);
+});
+
+test('a failed browser run is visible even when the exact preview was verified', () => {
+  const message = note({ ...env, BROWSER_STATUS: 'failure', BROWSER_COUNTS: '4/1/0' });
+  assert.ok(message.includes(env.PREVIEW_VERSION));
+  assert.match(message, /Playwright.*Failed.*4 passed, 1 failed.*verified Cloudflare version/);
+  const noReport = note({ ...env, BROWSER_STATUS: 'failure', BROWSER_COUNTS: 'invalid' });
+  assert.match(noReport, /\[Failed\]/);
+  assert.doesNotMatch(noReport, /invalid|0 passed/);
+});
+
+test('a local pass cannot hide a failed upload, and reruns replace both lines', () => {
+  const pending = '<!-- pwa-samples:pr-tests -->\n<!-- worker-preview:42 -->\nPending';
+  const ready = update(pending, env, note({ ...env, BROWSER_STATUS: 'success' }));
+  const fallback = update(
+    ready,
+    env,
+    note({ ...env, PUBLISH_STATUS: 'failure', BROWSER_STATUS: 'success', BROWSER_COUNTS: '5/0/0' })
+  );
+  assert.match(fallback, /Upload or verification failed/);
+  assert.match(fallback, /Playwright.*Passed.*local Wrangler/);
+  assert.doesNotMatch(fallback, /workers.dev/);
+  assert.equal(fallback.match(/Playwright/g).length, 1);
+  const close = { ...env, GITHUB_EVENT_NAME: 'pull_request_target' };
+  const closed = update(fallback, close, note(close));
+  assert.match(closed, /Inactive/);
+  assert.doesNotMatch(closed, /Playwright/);
+});

@@ -8,7 +8,7 @@ Keep each example independent. Visitors should be able to try it, read its code 
 - **Protocol handling** — open `web+pwasamples` links and display their message as text. Provide an in-page preview and a manual system test.
 - Preserve existing routes, offline access and stored data. See the [test guide](src/pwa-sample-app/README.md#installed-app-demos).
 
-## P4 · SDLC improvements (in progress)
+## P4 · SDLC improvements (implemented)
 
 Give reviewers reproducible results and a preview for each pull request targeting `master`. Keep production deployment on the existing `master` path. Deliver the following changes as separate PRs.
 
@@ -31,9 +31,9 @@ static assets to a dedicated Worker, checks both URLs against `/version.json`
 and updates the existing PR comment. Closing the PR marks the preview inactive.
 Production deployment and local-only mutation testing are unchanged.
 
-### P4.4 · Playwright smoke tests
+### P4.4 · Playwright smoke tests (implemented)
 
-Run Chromium against the exact preview version when available, otherwise against the production build served locally through Wrangler. Identify the tested target in the report. If preview creation fails, surface the failure even when the local suite passes.
+The [Chromium suite](src/pwa-sample-app/README.md#browser-smoke-tests) runs against the verified preview version when available, otherwise against the production build served locally through Wrangler. The report identifies the target and preserves preview failures even when the local suite passes.
 
 - Open the catalog, follow a demo link, reload the deep link and open **View code**.
 - Change theme, save a local item, wait for service worker activation and reload offline. Confirm both the item and theme survive.

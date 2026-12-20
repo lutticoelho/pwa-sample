@@ -114,8 +114,25 @@ jobs:
         id: verify
         run: node .github/ci/preview.mjs verify
 
-  report:
+  browser:
+    name: Preview browser checks
     needs: [resolve, publish]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'workflow_run' &&
+          needs.resolve.outputs.pr != '' && needs.publish.result != 'skipped' }}
+    permissions:
+      contents: read
+      actions: read
+    cache-mode: none
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      head_sha: ${{ github.event.workflow_run.head_sha }}
+      source_run: ${{ format('{0}', github.event.workflow_run.id) }}
+      artifact: preview-${{ needs.resolve.outputs.pr }}-${{ github.event.workflow_run.head_sha }}
+      version_url: ${{ needs.publish.result == 'success' && needs.publish.outputs.version || '' }}
+
+  report:
+    needs: [resolve, publish, browser]
     if: >-
       ${{ !cancelled() &&
           ((github.event_name == 'pull_request_target' &&
@@ -140,6 +157,8 @@ jobs:
           PR: ${{ needs.resolve.outputs.pr || github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
           SOURCE_RUN: ${{ github.event.workflow_run.id }}
+          BROWSER_STATUS: ${{ needs.browser.result }}
+          BROWSER_COUNTS: ${{ needs.browser.outputs.counts }}
           PUBLISH_STATUS: ${{ needs.publish.result }}
           PREVIEW_ALIAS: ${{ needs.publish.outputs.alias }}
           PREVIEW_VERSION: ${{ needs.publish.outputs.version }}

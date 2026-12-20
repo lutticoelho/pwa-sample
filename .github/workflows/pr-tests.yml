@@ -123,9 +123,21 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+  browser:
+    name: Local browser checks
+    needs: preview
+    if: ${{ !cancelled() && needs.preview.result != 'success' }}
+    permissions:
+      contents: read
+      actions: read
+    cache-mode: none
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      head_sha: ${{ github.event.pull_request.head.sha }}
+
   compare:
     name: PR comparison
-    needs: [measure, preview]
+    needs: [measure, preview, browser]
     outputs:
       report: ${{ steps.summary.outputs.report }}
     if: ${{ !cancelled() }}
@@ -156,6 +168,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
+          BROWSER_STATUS: ${{ needs.browser.result }}
+          BROWSER_COUNTS: ${{ needs.browser.outputs.counts }}
           PREVIEW_BUILD: ${{ needs.preview.result }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |

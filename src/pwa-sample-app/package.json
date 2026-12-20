@@ -13,7 +13,8 @@
     "test": "vitest run",
     "pretest:mutation": "npm ci --prefix tools/mutation --legacy-peer-deps --ignore-scripts --prefer-offline --no-audit --no-fund",
     "test:mutation": "node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs",
-    "cover": "vitest run --coverage --coverage.reporter=cobertura"
+    "cover": "vitest run --coverage --coverage.reporter=cobertura",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -27,6 +28,7 @@
     "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^12.1.5",
     "@types/node": "^24.0.0",
