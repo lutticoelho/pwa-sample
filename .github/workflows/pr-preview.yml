@@ -1,0 +1,146 @@
+name: Cloudflare PR preview
+
+on:
+  workflow_run:
+    workflows: [PR tests and coverage]
+    types: [completed]
+  # Only the trusted base workflow handles closure. Never check out the PR here.
+  pull_request_target:
+    branches: [master]
+    types: [closed]
+
+permissions: {}
+
+# Closing a PR interrupts publication. Late completions must still pass the live PR check.
+concurrency:
+  group: worker-preview-${{ github.event.workflow_run.head_repository.id || github.event.pull_request.head.repo.id }}-${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
+
+jobs:
+  resolve:
+    if: >-
+      ${{ github.event_name == 'workflow_run' &&
+          vars.CLOUDFLARE_PR_PREVIEWS == 'true' &&
+          github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.path == '.github/workflows/pr-tests.yml' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+          github.event.workflow_run.conclusion != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+      actions: read
+    outputs:
+      pr: ${{ steps.lookup.outputs.pr }}
+    steps:
+      - name: Match the run to a current open PR and its asset artifact
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          set -eo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          pr=$(gh api --method GET "$repo/pulls" -f state=open -f base=master \
+            -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH" |
+            jq -r --arg repo "$GITHUB_REPOSITORY" --arg sha "$HEAD_SHA" \
+              '.[] | select(.head.repo.full_name == $repo and .head.sha == $sha and .user.login != "dependabot[bot]") | .number')
+          if [[ ! "$pr" =~ ^[0-9]+$ ]]; then exit 0; fi
+          count=$(gh api --method GET "$repo/actions/runs/$SOURCE_RUN/artifacts" \
+            -f name="preview-$pr-$HEAD_SHA" --jq '.total_count')
+          if [[ "$count" == 1 ]]; then echo "pr=$pr" >> "$GITHUB_OUTPUT"; fi
+
+  publish:
+    needs: resolve
+    if: needs.resolve.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cloudflare-preview
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    env:
+      PR: ${{ needs.resolve.outputs.pr }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/version-upload.jsonl
+    outputs:
+      alias: ${{ steps.verify.outputs.alias }}
+      version: ${{ steps.verify.outputs.version }}
+    steps:
+      # On workflow_run, github.sha belongs to the default branch. No PR checkout or cache.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install locked Wrangler from the default branch
+        working-directory: src/pwa-sample-app
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: preview-${{ env.PR }}-${{ env.HEAD_SHA }}
+          path: src/pwa-sample-app/build
+
+      - name: Check the static files and recheck the PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/ci/preview.mjs prepare
+
+      - name: Upload a version to the dedicated preview Worker
+        working-directory: src/pwa-sample-app
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing cloudflare-preview token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing preview account ID}"
+          node_modules/.bin/wrangler versions upload --config wrangler.preview.jsonc \
+            --preview-alias "pr-$PR" --message "PR $PR at $HEAD_SHA"
+
+      - name: Verify version and alias against version.json
+        id: verify
+        run: node .github/ci/preview.mjs verify
+
+  report:
+    needs: [resolve, publish]
+    if: >-
+      ${{ !cancelled() &&
+          ((github.event_name == 'pull_request_target' &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.event.pull_request.user.login != 'dependabot[bot]') ||
+           (needs.resolve.outputs.pr != '' && needs.publish.result != 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: .github/ci
+          persist-credentials: false
+
+      - name: Update the preview section of the existing test report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.resolve.outputs.pr || github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+          PUBLISH_STATUS: ${{ needs.publish.result }}
+          PREVIEW_ALIAS: ${{ needs.publish.outputs.alias }}
+          PREVIEW_VERSION: ${{ needs.publish.outputs.version }}
+        run: node .github/ci/preview.mjs report

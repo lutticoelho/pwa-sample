@@ -9,9 +9,13 @@ The Actions summary links the PR diff, head, both measured commits and the run
 artifacts. It includes the UTC comparison time and the test outcomes. For
 same-repository PRs, a separate job updates one marked GitHub Actions bot comment.
 It skips stale heads, closed PRs, forks and Dependabot. If GitHub denies the write,
-use the same report in Actions. Only the comment job requests PR write access.
+use the same report in Actions. Only the comment job in this workflow requests
+PR write access.
 It has no checkout and sends the report as data. The test and comparison jobs
-use read-only access. No deployment credentials are needed.
+use read-only access. No deployment credentials are needed for tests.
+
+[Optional Worker previews](previews.md) add links to the same comment. A
+separate trusted publisher handles the Cloudflare token and reports failures.
 
 ## Reading the comparison
 
@@ -40,10 +44,10 @@ Each successful job includes Vitest's `tests.json`, `coverage/coverage-summary.j
 `coverage/cobertura-coverage.xml`, `status.json` and `tools.json`. Failed jobs
 upload whatever they produced.
 
-Run `node --test .github/ci/coverage-report.test.mjs` at the repository root
+Run `node --test .github/ci/*.test.mjs` at the repository root
 to check the comparison logic. For line coverage, use the workflow's Vitest
 command with a fresh output directory for each revision.
 
 [Mutation testing](../../src/pwa-sample-app/README.md#local-mutation-testing)
 runs only when requested locally. See the [roadmap](../../ROADMAP.md) for
-the preview and browser test phases.
+the upcoming browser tests.

@@ -89,6 +89,11 @@ export function summary(env, root = 'results') {
   const repo = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}`;
   const commit = (sha) => `[${sha.slice(0, 8)}](${repo}/commit/${sha})`;
 
+  const preview =
+    env.PREVIEW_BUILD === 'success'
+      ? `Assets built for ${commit(env.HEAD_SHA)}. [View publication status](${repo}/actions/workflows/pr-preview.yml).`
+      : 'Build failed. See the preview build job.';
+
   return [
     '## Unit tests and coverage',
     '',
@@ -103,6 +108,9 @@ export function summary(env, root = 'results') {
     '',
     'Coverage is informational. Changes are in percentage points (pp).',
     `[Run and artifacts](${repo}/actions/runs/${env.GITHUB_RUN_ID}) · Vitest JSON, coverage JSON and Cobertura XML`,
+    ...(['success', 'failure'].includes(env.PREVIEW_BUILD)
+      ? ['', `<!-- worker-preview:${env.GITHUB_RUN_ID} -->`, `**Cloudflare preview** · ${preview}`]
+      : []),
   ].join('\n');
 }
 

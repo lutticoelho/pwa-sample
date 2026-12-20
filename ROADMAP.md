@@ -23,13 +23,13 @@ line coverage on both revisions. Coverage is informational. Developers can run
 [Stryker locally](src/pwa-sample-app/README.md#local-mutation-testing) on the
 current checkout. CI and deployment do not run or wait for mutation tests.
 
-### P4.3 · Optional Cloudflare Worker preview
+### P4.3 · Optional Cloudflare Worker preview (implemented)
 
-- Provide a repository switch to enable previews automatically on eligible PRs. With it off, tests and reporting still run. With it on, create a preview on open, refresh it on new commits and report its URL and SHA.
-- Upload the built static assets to a dedicated preview Worker with Version URLs enabled. Use `wrangler versions upload --preview-alias pr-<number>`. Record the version-specific URL for tests and the stable alias for reviewers. Verify `/version.json` matches the built revision before testing.
-- Build PR code in a read-only job without deployment credentials. The publisher uses trusted configuration and pinned tooling, with a scoped token. Never run scripts or Wrangler config from the PR with secrets. Skip automatic publication for untrusted forks. Disable production analytics and keep preview bindings separate from production.
-- Cancel pending uploads on close. Mark the preview inactive in the report and document URL retention. Closing a PR alone does not revoke an uploaded version URL.
-- See [Cloudflare Worker Version URLs](https://developers.cloudflare.com/workers/configuration/previews/).
+[Enable previews](.github/ci/previews.md) to build eligible PR heads without
+deployment credentials. A separate workflow on the default branch publishes
+static assets to a dedicated Worker, checks both URLs against `/version.json`
+and updates the existing PR comment. Closing the PR marks the preview inactive.
+Production deployment and local-only mutation testing are unchanged.
 
 ### P4.4 · Playwright smoke tests
 
