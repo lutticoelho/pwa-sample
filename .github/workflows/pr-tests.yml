@@ -84,9 +84,93 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+  mutate:
+    name: Mutation tests (${{ matrix.revision }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: [master, merge]
+    env:
+      REVISION: ${{ matrix.revision == 'master' && github.event.pull_request.base.sha || github.sha }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.revision }}/src/pwa-sample-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.REVISION }}
+          path: ${{ matrix.revision }}
+          persist-credentials: false
+
+      # Use the proposed harness on both sides, even when master has no Stryker setup yet.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: profile
+          sparse-checkout: .github/ci/mutation
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install the app and the shared mutation profile
+        id: install
+        run: |
+          npm ci --no-audit --no-fund
+          cp -R "$GITHUB_WORKSPACE/profile/.github/ci/mutation" .mutation-tools
+          # Resolve Vitest from the app instead of installing another peer copy.
+          npm ci --prefix .mutation-tools --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+          mkdir -p reports/mutation
+          PROFILE=$(git -C "$GITHUB_WORKSPACE/profile" rev-parse HEAD:.github/ci/mutation)
+          export PROFILE
+          node -p 'JSON.stringify([
+            process.version,
+            require("./node_modules/vitest/package.json").version,
+            require("./.mutation-tools/node_modules/@stryker-mutator/core/package.json").version,
+            require("./.mutation-tools/node_modules/@stryker-mutator/vitest-runner/package.json").version,
+            process.env.PROFILE
+          ])' > reports/mutation/tools.json
+
+      - name: Run Stryker with Vitest
+        id: mutation
+        timeout-minutes: 335
+        env:
+          WORKERS_CI_COMMIT_SHA: ${{ env.REVISION }}
+        run: |
+          .mutation-tools/node_modules/.bin/stryker run .mutation-tools/stryker.config.mjs
+          test -s reports/mutation/mutation.json
+          test -s reports/mutation/mutation.html
+          test -s reports/mutation/metrics.json
+
+      - name: Record mutation outcome
+        if: ${{ !cancelled() }}
+        env:
+          INSTALL: ${{ steps.install.outcome }}
+          MUTATION: ${{ steps.mutation.outcome }}
+        run: |
+          mkdir -p reports/mutation
+          printf '{"sha":"%s","install":"%s","mutation":"%s"}\n' "$REVISION" "$INSTALL" "$MUTATION" \
+            > reports/mutation/status.json
+
+      - name: Save mutation reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.revision }}
+          path: ${{ matrix.revision }}/src/pwa-sample-app/reports/mutation/
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
+
   compare:
-    name: Coverage comparison
-    needs: measure
+    name: PR comparison
+    needs: [measure, mutate]
+    outputs:
+      report: ${{ steps.summary.outputs.report }}
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -105,18 +189,60 @@ jobs:
       - name: Download available results
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: coverage-*
           path: results
 
       - name: Write comparison to the Actions summary
+        id: summary
         if: ${{ !cancelled() }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: node .github/ci/coverage-report.mjs >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          node .github/ci/coverage-report.mjs > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "report=$(base64 -w 0 "$RUNNER_TEMP/report.md")" >> "$GITHUB_OUTPUT"
 
       - name: Check the reporting logic
         if: ${{ !cancelled() }}
         run: node --test .github/ci/coverage-report.test.mjs
+
+  comment:
+    name: Update PR comment
+    needs: compare
+    if: >-
+      ${{ !cancelled() && needs.compare.outputs.report != '' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      # No checkout. Treat the report only as data in this job.
+      - name: Create or update the bot's report
+        id: publish
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPORT: ${{ needs.compare.outputs.report }}
+        run: |
+          set -eo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          marker='<!-- pwa-samples:pr-tests -->'
+          current=$(gh api "$repo/pulls/$PR" --jq 'select(.state == "open") | .head.sha')
+          if [[ "$current" != "$HEAD_SHA" ]]; then exit 0; fi
+          id=$(gh api --paginate "$repo/issues/$PR/comments?per_page=100" |
+            jq -sr --arg marker "$marker" '[.[][] | select(.user.login == "github-actions[bot]" and (.body | startswith($marker)))][0].id // empty')
+          printf '%s\n' "$marker" > report.md
+          printf '%s' "$REPORT" | base64 --decode >> report.md
+          if [[ -n "$id" ]]; then
+            gh api --silent --method PATCH "$repo/issues/comments/$id" -F body=@report.md
+          else
+            gh api --silent --method POST "$repo/issues/$PR/comments" -F body=@report.md
+          fi
+      - if: steps.publish.outcome == 'failure'
+        run: echo "::warning::Could not post the PR comment. See the Actions summary for the full report."

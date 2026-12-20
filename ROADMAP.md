@@ -16,20 +16,13 @@ Give reviewers reproducible results and a preview for each pull request targetin
 
 The [PR workflow](.github/workflows/pr-tests.yml) tests the exact base and proposed merge on separate Node 24 runners. It publishes the results in the Actions summary and saves both reports. Each run measures the baseline again. See the [report guide](.github/ci/README.md) for coverage scope, artifacts and failure handling.
 
-### P4.2 · Mutation testing and PR report
+### P4.2 · Mutation testing and PR report (implemented)
 
-Run StrykerJS with its Vitest runner on the same two revisions. Verify runner compatibility with the project's Vitest version before pinning the toolchain. Use identical production scopes, operators, timeout policy and exclusions. Keep JSON and HTML reports with counts for killed, surviving, uncovered and timed-out mutants. Use the runner’s mutation score, including uncovered mutants.
-
-Update a single PR summary after the jobs finish. Link to the reports and include the test outcome, comparison timestamp and commits, plus the preview and browser test status when available. Example layout (illustrative numbers only)
-
-| Metric | master | Proposed merge | Change |
-| --- | ---: | ---: | ---: |
-| Line coverage | 72.40% | 72.10% | −0.30 pp |
-| Mutation score | 51.00% | 52.25% | +1.25 pp |
-
-Compute changes from unrounded percentages in percentage points. If either result is missing, incomplete or incomparable, show **N/A** and explain why. Never substitute zero. Publish available results even when a job fails. If commenting is unavailable, keep the full summary in Actions.
-
-**Both metrics are informational.** No minimums, regression gates, score targets or automatic approval decisions. Do not change tests, exclusions or mutation operators just to improve a number. Report real test failures and infrastructure errors separately. Humans evaluate the results.
+The workflow runs StrykerJS with the Vitest runner on both revisions using one
+locked profile. The Actions summary and a single updated PR comment compare line
+coverage and overall mutation score in percentage points. Both metrics are
+informational. See the [report guide](.github/ci/README.md) for scoring,
+failure handling, artifacts and local reproduction.
 
 ### P4.3 · Optional Cloudflare Worker preview
 

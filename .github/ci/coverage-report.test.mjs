@@ -113,3 +113,87 @@ test('toolchain changes suppress the delta while retaining individual results', 
   assert.match(report(), /75\.00% \(3\/4\) \| \*\*N\/A/);
   assert.match(report(), /versions differ/);
 });
+
+function mutationFixture(t) {
+  const fixtureData = fixture(t);
+  const { root } = fixtureData;
+  function recordMutation(revision, overrides = {}, status = {}, profile = 'same-profile') {
+    const dir = join(root, 'mutation-' + revision);
+    mkdirSync(dir, { recursive: true });
+    const save = (name, data) => writeFileSync(join(dir, name), JSON.stringify(data));
+    const sha = revision === 'master' ? env.BASE_SHA : env.MERGE_SHA;
+    save('status.json', { sha, install: 'success', mutation: 'success', ...status });
+    save('tools.json', ['v24', '5.1.2', '10.2.0', '10.2.0', profile]);
+    save('metrics.json', {
+      killed: 1,
+      timeout: 0,
+      survived: 1,
+      noCoverage: 1,
+      ignored: 2,
+      totalInvalid: 1,
+      pending: 0,
+      totalValid: 3,
+      totalMutants: 6,
+      mutationScore: (1 / 3) * 100,
+      mutationScoreBasedOnCoveredCode: 50,
+      ...overrides,
+    });
+  }
+  recordMutation('master');
+  recordMutation('merge');
+  return { ...fixtureData, recordMutation };
+}
+
+test('uses the full Stryker score with uncovered mutants and timeouts before rounding', (t) => {
+  const { recordMutation, report } = mutationFixture(t);
+  recordMutation('merge', { timeout: 1, survived: 0, mutationScore: (2 / 3) * 100 });
+  const text = report();
+  assert.match(text, /Mutation score \| 33\.33% \(1\/3\) \| 66\.67% \(2\/3\) \| \*\*\+33\.33 pp/);
+  assert.match(text, /Timed out \| 0 \| 1/);
+  assert.match(text, /Uncovered \| 1 \| 1/);
+  assert.match(text, /Survived \| 1 \| 0/);
+  assert.match(text, /actions\/runs\/42/);
+});
+
+test('a real zero mutation score is distinct from no valid mutants', (t) => {
+  const { recordMutation, report } = mutationFixture(t);
+  recordMutation('merge', { killed: 0, survived: 2, mutationScore: 0 });
+  assert.match(report(), /0\.00% \(0\/3\) \| \*\*-33\.33 pp/);
+  recordMutation('merge', {
+    killed: 0,
+    survived: 0,
+    noCoverage: 0,
+    totalValid: 0,
+    totalMutants: 3,
+  });
+  assert.match(report(), /No valid mutants/);
+  assert.match(report(), /Mutation score .* N\/A \| \*\*N\/A/);
+});
+
+test('partial, inconsistent or failed mutation runs preserve coverage and the other score', (t) => {
+  const { record, recordMutation, report } = mutationFixture(t);
+  record('master', 1, 2);
+  record('merge', 1, 4);
+  for (const [metrics, status, reason] of [
+    [{ pending: 1 }, {}, /invalid mutant counts/],
+    [{ killed: -1 }, {}, /invalid mutant counts/],
+    [{ mutationScore: 50 }, {}, /inconsistent mutation score/],
+    [{ mutationScore: undefined }, {}, /Missing or inconsistent/],
+    [{}, { sha: env.HEAD_SHA }, /unexpected revision/],
+    [{}, { install: 'failure' }, /installation did not complete/],
+    [{}, { mutation: 'failure' }, /Stryker failed/],
+  ]) {
+    recordMutation('merge', metrics, status);
+    const text = report();
+    assert.match(text, reason);
+    assert.match(text, /Mutation score \| 33\.33% \(1\/3\) \| N\/A \| \*\*N\/A/);
+    assert.match(text, /-25\.00 pp/);
+  }
+});
+
+test('different mutation profiles preserve both scores and suppress only their delta', (t) => {
+  const { recordMutation, report } = mutationFixture(t);
+  recordMutation('merge', {}, {}, 'different-profile');
+  assert.match(report(), /Mutation score \| 33\.33% \(1\/3\) \| 33\.33% \(1\/3\) \| \*\*N\/A/);
+  assert.match(report(), /mutation profile differs/);
+});
