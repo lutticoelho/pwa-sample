@@ -8,15 +8,13 @@ Keep each example independent. Visitors should be able to try it, read its code 
 - **Protocol handling** — open `web+pwasamples` links and display their message as text. Provide an in-page preview and a manual system test.
 - Preserve existing routes, offline access and stored data. See the [test guide](src/pwa-sample-app/README.md#installed-app-demos).
 
-## P4 · SDLC improvements (planned)
+## P4 · SDLC improvements (in progress)
 
 Give reviewers reproducible results and a preview for each pull request targeting `master`. Keep production deployment on the existing `master` path. Deliver the following changes as separate PRs.
 
-### P4.1 · Unit tests and coverage
+### P4.1 · Unit tests and coverage (implemented)
 
-1. Use GitHub Actions on PR open, reopen and synchronization. Cancel obsolete runs for that PR. Check out the exact base SHA from `master` and the proposed merge SHA in separate clean directories. Record the head SHA as well.
-2. Use Node 24, `npm ci` and Vitest in `src/pwa-sample-app`. Measure line coverage with V8 over the same production source patterns, including untested files. Exclude tests, generated code, declarations and build output. Keep Cobertura and add a machine-readable summary.
-3. Publish the unit test result, covered and total lines, percentages and signed difference in the Actions job summary. Include the UTC run time, both measured SHAs, the PR head and a link to the diff. Keep reports as artifacts. Reuse a baseline only when the base SHA, tooling and measurement settings match.
+The [PR workflow](.github/workflows/pr-tests.yml) tests the exact base and proposed merge on separate Node 24 runners. It publishes the results in the Actions summary and saves both reports. Each run measures the baseline again. See the [report guide](.github/ci/README.md) for coverage scope, artifacts and failure handling.
 
 ### P4.2 · Mutation testing and PR report
 

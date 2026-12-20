@@ -3,4 +3,11 @@
 
 An example of features that can be used on Progressive Web Apps.
 
-See the [roadmap](ROADMAP.md) for installed app demos and the planned PR checks, previews and browser tests.
+## Pull request checks
+
+Open the **PR tests and coverage** run summary in GitHub Actions for a PR targeting `master`.
+The [workflow](.github/workflows/pr-tests.yml) runs the app’s unit tests on the base
+commit and the proposed merge, then compares line coverage in percentage points.
+Coverage is informational. A decrease never fails a check.
+
+See the [report guide](.github/ci/README.md) and [roadmap](ROADMAP.md) for details and upcoming work.
